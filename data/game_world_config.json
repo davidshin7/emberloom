@@ -1,0 +1,486 @@
+{
+  "meta": {
+    "title": "Emberloom",
+    "workingTitle": true,
+    "version": "0.1.0-prototype",
+    "prepared": "2026-12-30",
+    "event": "Ultimate AI Game Hackathon — Starfield Labs",
+    "deadlineUtc": "2027-01-31T22:59:00Z",
+    "deadlineKst": "2027-02-01T07:59:00+09:00",
+    "seed": 20270131,
+    "copyright": "© 2026–2027 Neoeurekalab. All Rights Reserved.",
+    "contact": "neoeurekalab@gmail.com"
+  },
+  "rules": {
+    "maxWarmth": 100,
+    "defaultStartWarmth": 100,
+    "defaultDecayPerStep": 2,
+    "defaultBrazierGain": 45,
+    "defaultDewGain": 25,
+    "stepTweenMs": 110,
+    "hintWarmthThreshold": 38,
+    "hintIdleSteps": 12,
+    "tailwindFactor": 0.5,
+    "saveKey": "emberloom.save.v1",
+    "settingsKey": "emberloom.settings.v1"
+  },
+  "ai": {
+    "provider": "rule-mock",
+    "interface": "window.EmberAI",
+    "providers": [
+      "rule-mock"
+    ],
+    "note": "All dialogue, hints and ambient events are produced offline by the rule-mock provider shipped in game/index.html. No network calls, no API keys, no account."
+  },
+  "palette": {
+    "scheme": "colorblind-safe (Okabe-Ito inspired) on deep night blue",
+    "night": "#0B1020",
+    "nightSoft": "#141B33",
+    "soil": "#2A2F45",
+    "soilEdge": "#1C2136",
+    "hedge": "#1F3B36",
+    "hedgeTop": "#2C5A50",
+    "water": "#15365C",
+    "waterRipple": "#56B4E9",
+    "ember": "#E69F00",
+    "emberCore": "#F0E442",
+    "moon": "#56B4E9",
+    "bloom": "#CC79A7",
+    "leaf": "#009E73",
+    "gate": "#56B4E9",
+    "gateLocked": "#7A7F99",
+    "text": "#F3F1E7",
+    "textDim": "#A9B0C8"
+  },
+  "audio": {
+    "enabled": true,
+    "master": 0.18,
+    "nightScale": [
+      0,
+      3,
+      5,
+      7,
+      10
+    ],
+    "note": "All sound is synthesized live with WebAudio oscillators. No audio files are downloaded."
+  },
+  "stages": [
+    {
+      "id": "night-1",
+      "index": 1,
+      "title": "Night 1 — First Spark",
+      "subtitle": "The Terrace Gate",
+      "parSeconds": [
+        60,
+        90
+      ],
+      "intro": "The garden has slept under the Long Dark for a hundred seasons. Tonight, one ember wakes at the terrace steps. Keep it warm — and wake the braziers before it dims.",
+      "hint": "Walk beside a brazier and press Space to light it. The gate at the far end opens only when every brazier of the night is awake.",
+      "clear": "The terrace gate swings open. Somewhere beyond the hedge, a small bell answers.",
+      "rows": [
+        "#########",
+        "#S..B...#",
+        "#.#####.#",
+        "#....D..#",
+        "#.#####.#",
+        "#......E#",
+        "#########"
+      ],
+      "startWarmth": 100,
+      "decayPerStep": 2,
+      "brazierGain": 45,
+      "dewGain": 25,
+      "shifts": [
+        {
+          "after": 1,
+          "text": "The hedge below the brazier pulls back — a shortcut to the lower beds.",
+          "changes": [
+            [
+              2,
+              4,
+              "."
+            ]
+          ]
+        }
+      ],
+      "npcs": [],
+      "music": {
+        "root": 196.0,
+        "tempo": 64
+      }
+    },
+    {
+      "id": "night-2",
+      "index": 2,
+      "title": "Night 2 — Bridge of Reeds",
+      "subtitle": "The First Pond",
+      "parSeconds": [
+        60,
+        90
+      ],
+      "intro": "Two ponds crossed the garden when the reeds still sang. Every brazier you wake will coax a bridge of reeds out of the water.",
+      "hint": "Light the first brazier to raise the reed bridge. The second brazier waits on the far bank.",
+      "clear": "The reed bridges settle into the water as if they had never left.",
+      "rows": [
+        "#############",
+        "#S..ww..ww..#",
+        "#.#.ww.#ww.##",
+        "#B.DwwB.ww.E#",
+        "#.#.ww.#ww.##",
+        "#...ww..ww..#",
+        "#############"
+      ],
+      "startWarmth": 100,
+      "decayPerStep": 3,
+      "brazierGain": 45,
+      "dewGain": 25,
+      "shifts": [
+        {
+          "after": 1,
+          "text": "Reeds rise from the first pond and weave themselves into a bridge.",
+          "changes": [
+            [
+              3,
+              4,
+              "."
+            ],
+            [
+              3,
+              5,
+              "."
+            ]
+          ]
+        },
+        {
+          "after": 2,
+          "text": "A second reed bridge climbs out of the eastern pond, straight to the gate lawn.",
+          "changes": [
+            [
+              3,
+              8,
+              "."
+            ],
+            [
+              3,
+              9,
+              "."
+            ]
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "moss_keeper",
+          "r": 5,
+          "c": 1
+        }
+      ],
+      "music": {
+        "root": 220.0,
+        "tempo": 68
+      }
+    },
+    {
+      "id": "night-3",
+      "index": 3,
+      "title": "Night 3 — The Reed Listener",
+      "subtitle": "The Middle Beds",
+      "parSeconds": [
+        60,
+        90
+      ],
+      "intro": "Someone has been tending the pond in the dark. The Reed Listener hears the braziers before they wake, and knows the way through the middle beds.",
+      "hint": "Each brazier opens the next door of hedge. Talk to the Reed Listener with Space if you lose the thread.",
+      "clear": "The Reed Listener bows once as the high gate swings open.",
+      "rows": [
+        "###########",
+        "#wwww#.D.E#",
+        "#wwww#..B.#",
+        "######.####",
+        "#####B.D###",
+        "#B..#...###",
+        "#...#...###",
+        "#S..#######",
+        "###########"
+      ],
+      "startWarmth": 100,
+      "decayPerStep": 3,
+      "brazierGain": 45,
+      "dewGain": 25,
+      "shifts": [
+        {
+          "after": 1,
+          "text": "A door of hedge unfolds toward the middle beds.",
+          "changes": [
+            [
+              5,
+              4,
+              "."
+            ]
+          ]
+        },
+        {
+          "after": 2,
+          "text": "The north hedge parts — the top garden is open.",
+          "changes": [
+            [
+              3,
+              6,
+              "."
+            ]
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "reed_listener",
+          "r": 6,
+          "c": 7
+        }
+      ],
+      "music": {
+        "root": 246.94,
+        "tempo": 72
+      }
+    },
+    {
+      "id": "night-4",
+      "index": 4,
+      "title": "Night 4 — The Bell Ranger's Gate",
+      "subtitle": "The Orchard Wall",
+      "parSeconds": [
+        60,
+        90
+      ],
+      "intro": "The Bell Ranger keeps the orchard wall. The hedges here answer the braziers — one will open, and one will close.",
+      "hint": "The eastern corridor is open for now. The hedge knits shut after the second brazier, so mind your path.",
+      "clear": "The bell rings once, low and certain. The garden is listening.",
+      "rows": [
+        "#############",
+        "#####..D#..E#",
+        "#####...#...#",
+        "#####B..#...#",
+        "#############",
+        "#.B.#.B.#..D#",
+        "#...#...#...#",
+        "#S..#D......#",
+        "#############"
+      ],
+      "startWarmth": 100,
+      "decayPerStep": 4,
+      "brazierGain": 42,
+      "dewGain": 25,
+      "shifts": [
+        {
+          "after": 1,
+          "text": "The hedge beside the first brazier opens toward the bell lawn.",
+          "changes": [
+            [
+              5,
+              4,
+              "."
+            ]
+          ]
+        },
+        {
+          "after": 2,
+          "text": "A door opens north — and the eastern corridor knits shut behind you.",
+          "changes": [
+            [
+              4,
+              6,
+              "."
+            ],
+            [
+              7,
+              8,
+              "#"
+            ]
+          ]
+        },
+        {
+          "after": 3,
+          "text": "The orchard wall gate opens onto the tall east room.",
+          "changes": [
+            [
+              3,
+              8,
+              "."
+            ]
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "bell_ranger",
+          "r": 7,
+          "c": 7
+        }
+      ],
+      "music": {
+        "root": 261.63,
+        "tempo": 76
+      }
+    },
+    {
+      "id": "night-5",
+      "index": 5,
+      "title": "Night 5 — The Glass Gardener",
+      "subtitle": "The Heart of the Loom",
+      "parSeconds": [
+        60,
+        90
+      ],
+      "intro": "Four wings, four braziers, one sleeping gardener at the heart of the loom. Wake them all, and the garden remembers morning.",
+      "hint": "Every brazier opens the next wing. Keep the ember fed — the dewdrops hold warmth too.",
+      "clear": "The Glass Gardener opens their eyes. The garden blooms.",
+      "rows": [
+        "###########",
+        "#ww#.B.#ww#",
+        "#ww#D..#ww#",
+        "###########",
+        "#B.#B..#.B#",
+        "#..#S..#..#",
+        "#.D#...#D.#",
+        "###########",
+        "#ww#...#ww#",
+        "#ww#.E.#ww#",
+        "###########"
+      ],
+      "startWarmth": 100,
+      "decayPerStep": 4,
+      "brazierGain": 40,
+      "dewGain": 25,
+      "shifts": [
+        {
+          "after": 1,
+          "text": "The west wing opens.",
+          "changes": [
+            [
+              5,
+              3,
+              "."
+            ]
+          ]
+        },
+        {
+          "after": 2,
+          "text": "The north wing opens.",
+          "changes": [
+            [
+              3,
+              5,
+              "."
+            ]
+          ]
+        },
+        {
+          "after": 3,
+          "text": "The east wing opens.",
+          "changes": [
+            [
+              5,
+              7,
+              "."
+            ]
+          ]
+        },
+        {
+          "after": 4,
+          "text": "The south wing opens — the Glass Gardener is waiting by the last gate.",
+          "changes": [
+            [
+              7,
+              5,
+              "."
+            ]
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "glass_gardener",
+          "r": 8,
+          "c": 4
+        }
+      ],
+      "music": {
+        "root": 293.66,
+        "tempo": 80
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "tailwind",
+      "name": "Gentle Tailwind",
+      "when": {
+        "stepsAtLeast": 6,
+        "warmthBelow": 86,
+        "oncePerNight": true
+      },
+      "chance": 1.0,
+      "effect": {
+        "type": "tailwind",
+        "steps": 8
+      },
+      "text": "A tailwind of warm air leans at your back — the ember will burn slower for a few steps."
+    },
+    {
+      "id": "fireflies",
+      "name": "Firefly Chorus",
+      "when": {
+        "stepsSinceBrazierAtLeast": 8,
+        "oncePerNight": true
+      },
+      "chance": 1.0,
+      "effect": {
+        "type": "guide",
+        "steps": 10
+      },
+      "text": "Fireflies gather and drift toward the nearest sleeping brazier."
+    },
+    {
+      "id": "moonbeam",
+      "name": "Moonbeam",
+      "when": {
+        "warmthBelow": 25,
+        "oncePerNight": true
+      },
+      "chance": 1.0,
+      "effect": {
+        "type": "warmth",
+        "amount": 18
+      },
+      "text": "A thread of moonlight slips through the leaves and feeds the ember."
+    },
+    {
+      "id": "fog",
+      "name": "Low Fog",
+      "when": {
+        "stepsAtLeast": 5,
+        "cooldownSteps": 22
+      },
+      "chance": 0.5,
+      "effect": {
+        "type": "fog",
+        "steps": 12
+      },
+      "text": "Cool fog rolls over the beds. The ember holds."
+    }
+  ],
+  "ending": [
+    "The Glass Gardener rises, and the sleeping garden turns its face to the dawn.",
+    "Five nights. One ember. Every brazier lit.",
+    "Emberloom — a local HTML5 prototype prepared for the Ultimate AI Game Hackathon.",
+    "Every line, hint and event in this build comes from a rule engine that ships inside the file. No live AI calls, no login, no cost to play.",
+    "© 2026–2027 Neoeurekalab. All Rights Reserved. · neoeurekalab@gmail.com"
+  ],
+  "credits": [
+    "Design, rules, level data: Neoeurekalab",
+    "Dialogue, hints and ambient events: EmberAI rule-mock provider (offline)",
+    "Audio: WebAudio oscillator voices synthesized at play time",
+    "Cover art: Pillow-rendered offline (docs/emberloom_cover_1280x720.png)",
+    "© 2026–2027 Neoeurekalab. All Rights Reserved. · neoeurekalab@gmail.com"
+  ]
+}

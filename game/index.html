@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberloom — five nights, one ember</title>
+<meta name="description" content="Emberloom: a cozy browser puzzle-adventure. One ember relights a sleeping garden across five short nights. Playable offline, no login, no AI calls at play time.">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#05070E;color:#F3F1E7;font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
+  body{display:flex;align-items:center;justify-content:center}
+  #app{position:relative;width:960px;height:640px;flex:0 0 auto;transform-origin:center center;background:#070B16;border-radius:16px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  #board{position:absolute;left:0;top:0;width:960px;height:640px;display:block}
+  #hud{position:absolute;left:0;top:0;width:960px;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;gap:14px;background:linear-gradient(180deg,rgba(7,11,22,.94),rgba(7,11,22,0));pointer-events:none}
+  .hud-left{display:flex;flex-direction:column;min-width:200px}
+  #hud-night{font-size:16px;font-weight:700;letter-spacing:.02em}
+  #hud-sub{font-size:11px;color:#A9B0C8;letter-spacing:.14em;text-transform:uppercase}
+  .hud-mid{display:flex;align-items:center;gap:8px;font-size:13px;color:#DCD9CC}
+  .dot{width:11px;height:11px;border-radius:50%;background:#2C3350;border:1px solid #4E577C;display:inline-block}
+  .dot.lit{background:#E69F00;border-color:#F0E442;box-shadow:0 0 10px rgba(230,159,0,.8)}
+  .hud-right{display:flex;align-items:center;gap:10px}
+  .bar{width:170px;height:12px;border-radius:99px;background:#1A2138;border:1px solid #39456E;overflow:hidden}
+  #hud-warmth-fill{height:100%;width:100%;background:linear-gradient(90deg,#E69F00,#F0E442);transition:width .12s linear}
+  #hud-warmth-num{font-size:13px;font-variant-numeric:tabular-nums;width:34px;text-align:right}
+  #hud-ai{font-size:11px;color:#8E97B5;border:1px solid #2B3557;border-radius:999px;padding:3px 9px;white-space:nowrap}
+  #say{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);width:min(740px,88%);padding:11px 16px;border-radius:14px;background:rgba(9,14,28,.94);border:1px solid #2B3557;box-shadow:0 10px 30px rgba(0,0,0,.45);display:none}
+  #say.on{display:block}
+  #say .who{font-weight:700;font-size:13px;letter-spacing:.02em;margin-right:8px}
+  #say .hint{float:right;font-size:11px;color:#A9B0C8;margin-left:12px}
+  #say .txt{font-size:15px;line-height:1.45;margin-top:2px}
+  #toast{position:absolute;left:50%;top:72px;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(9,14,28,.92);border:1px solid #35406A;font-size:13px;color:#F3F1E7;display:none;max-width:780px;text-align:center;line-height:1.4}
+  #toast.on{display:block}
+  #keys{position:absolute;left:0;bottom:10px;width:100%;text-align:center;font-size:12px;color:#8E97B5;letter-spacing:.02em;pointer-events:none}
+  #overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(7,11,22,.86),rgba(4,6,12,.96));padding:26px}
+  #overlay.on{display:flex}
+  #panel{width:min(780px,94%);max-height:94%;overflow:hidden;background:rgba(13,19,38,.95);border:1px solid #2B3557;border-radius:18px;padding:24px 30px;box-shadow:0 20px 60px rgba(0,0,0,.55);text-align:left}
+  #panel.center{text-align:center}
+  #panel h1{font-family:Georgia,"Liberation Serif",serif;font-size:46px;letter-spacing:.16em;margin:0 0 4px;color:#F6E7C6;font-weight:700}
+  #panel h2{font-size:22px;margin:0 0 8px}
+  #panel .kicker{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#E69F00;margin-bottom:8px}
+  #panel p{font-size:15px;line-height:1.55;margin:8px 0;color:#DCD9CC}
+  #panel .lead{font-size:18px;color:#F0E442;font-weight:600}
+  #panel .box{margin-top:14px;padding:11px 14px;border-radius:12px;background:rgba(230,159,0,.08);border:1px solid rgba(230,159,0,.35);font-size:14px;line-height:1.5;color:#EFE6CE}
+  #panel .box .lbl{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#E69F00;display:block;margin-bottom:3px}
+  #panel .cta{margin-top:16px;font-size:15px;font-weight:700;color:#F0E442}
+  #panel .cta2{margin-top:6px;font-size:13px;color:#A9B0C8}
+  #panel .foot{margin-top:14px;font-size:11px;color:#8E97B5;line-height:1.55}
+  #panel table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+  #panel td{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.07);color:#DCD9CC}
+  #panel td.r{text-align:right;font-variant-numeric:tabular-nums;color:#F3F1E7}
+  #panel .lines p{color:#EDE7D4;margin:6px 0}
+  #panel .credits{font-size:12px;color:#9AA3C0;line-height:1.65;margin-top:12px}
+  #panel .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;margin-top:8px}
+  #panel .grid2 div{font-size:14px;color:#DCD9CC}
+  kbd{display:inline-block;padding:1px 6px;border-radius:6px;background:#1C2440;border:1px solid #39456E;font-size:12px;font-family:inherit;color:#E9E6D6}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="board" width="960" height="640" aria-label="Emberloom game board"></canvas>
+  <header id="hud">
+    <div class="hud-left"><span id="hud-night">Emberloom</span><span id="hud-sub">five nights · one ember</span></div>
+    <div class="hud-mid"><span id="hud-braziers"></span></div>
+    <div class="hud-right">
+      <div class="bar"><div id="hud-warmth-fill"></div></div>
+      <span id="hud-warmth-num">100</span>
+      <span id="hud-ai">AI: rule-mock · offline</span>
+    </div>
+  </header>
+  <div id="toast"></div>
+  <div id="say"><span class="hint"></span><span class="who"></span><span class="txt"></span></div>
+  <div id="keys">Move <kbd>WASD</kbd> / <kbd>Arrows</kbd> · Action <kbd>Space</kbd> · Pause <kbd>P</kbd> · Sound <kbd>M</kbd> · Motion <kbd>R</kbd></div>
+  <div id="overlay"><div id="panel"></div></div>
+</div>
+
+<!-- World data: generated from data/game_world_config.json + data/npc_personas.json by tools/sync_embed.py -->
+<!-- EMBEDDED_DATA_BEGIN -->
+<script id="world-data" type="application/json">{"world":{"meta":{"title":"Emberloom","workingTitle":true,"version":"0.1.0-prototype","prepared":"2026-12-30","event":"Ultimate AI Game Hackathon — Starfield Labs","deadlineUtc":"2027-01-31T22:59:00Z","deadlineKst":"2027-02-01T07:59:00+09:00","seed":20270131,"copyright":"© 2026–2027 Neoeurekalab. All Rights Reserved.","contact":"neoeurekalab@gmail.com"},"rules":{"maxWarmth":100,"defaultStartWarmth":100,"defaultDecayPerStep":2,"defaultBrazierGain":45,"defaultDewGain":25,"stepTweenMs":110,"hintWarmthThreshold":38,"hintIdleSteps":12,"tailwindFactor":0.5,"saveKey":"emberloom.save.v1","settingsKey":"emberloom.settings.v1"},"ai":{"provider":"rule-mock","interface":"window.EmberAI","providers":["rule-mock"],"note":"All dialogue, hints and ambient events are produced offline by the rule-mock provider shipped in game/index.html. No network calls, no API keys, no account."},"palette":{"scheme":"colorblind-safe (Okabe-Ito inspired) on deep night blue","night":"#0B1020","nightSoft":"#141B33","soil":"#2A2F45","soilEdge":"#1C2136","hedge":"#1F3B36","hedgeTop":"#2C5A50","water":"#15365C","waterRipple":"#56B4E9","ember":"#E69F00","emberCore":"#F0E442","moon":"#56B4E9","bloom":"#CC79A7","leaf":"#009E73","gate":"#56B4E9","gateLocked":"#7A7F99","text":"#F3F1E7","textDim":"#A9B0C8"},"audio":{"enabled":true,"master":0.18,"nightScale":[0,3,5,7,10],"note":"All sound is synthesized live with WebAudio oscillators. No audio files are downloaded."},"stages":[{"id":"night-1","index":1,"title":"Night 1 — First Spark","subtitle":"The Terrace Gate","parSeconds":[60,90],"intro":"The garden has slept under the Long Dark for a hundred seasons. Tonight, one ember wakes at the terrace steps. Keep it warm — and wake the braziers before it dims.","hint":"Walk beside a brazier and press Space to light it. The gate at the far end opens only when every brazier of the night is awake.","clear":"The terrace gate swings open. Somewhere beyond the hedge, a small bell answers.","rows":["#########","#S..B...#","#.#####.#","#....D..#","#.#####.#","#......E#","#########"],"startWarmth":100,"decayPerStep":2,"brazierGain":45,"dewGain":25,"shifts":[{"after":1,"text":"The hedge below the brazier pulls back — a shortcut to the lower beds.","changes":[[2,4,"."]]}],"npcs":[],"music":{"root":196.0,"tempo":64}},{"id":"night-2","index":2,"title":"Night 2 — Bridge of Reeds","subtitle":"The First Pond","parSeconds":[60,90],"intro":"Two ponds crossed the garden when the reeds still sang. Every brazier you wake will coax a bridge of reeds out of the water.","hint":"Light the first brazier to raise the reed bridge. The second brazier waits on the far bank.","clear":"The reed bridges settle into the water as if they had never left.","rows":["#############","#S..ww..ww..#","#.#.ww.#ww.##","#B.DwwB.ww.E#","#.#.ww.#ww.##","#...ww..ww..#","#############"],"startWarmth":100,"decayPerStep":3,"brazierGain":45,"dewGain":25,"shifts":[{"after":1,"text":"Reeds rise from the first pond and weave themselves into a bridge.","changes":[[3,4,"."],[3,5,"."]]},{"after":2,"text":"A second reed bridge climbs out of the eastern pond, straight to the gate lawn.","changes":[[3,8,"."],[3,9,"."]]}],"npcs":[{"id":"moss_keeper","r":5,"c":1}],"music":{"root":220.0,"tempo":68}},{"id":"night-3","index":3,"title":"Night 3 — The Reed Listener","subtitle":"The Middle Beds","parSeconds":[60,90],"intro":"Someone has been tending the pond in the dark. The Reed Listener hears the braziers before they wake, and knows the way through the middle beds.","hint":"Each brazier opens the next door of hedge. Talk to the Reed Listener with Space if you lose the thread.","clear":"The Reed Listener bows once as the high gate swings open.","rows":["###########","#wwww#.D.E#","#wwww#..B.#","######.####","#####B.D###","#B..#...###","#...#...###","#S..#######","###########"],"startWarmth":100,"decayPerStep":3,"brazierGain":45,"dewGain":25,"shifts":[{"after":1,"text":"A door of hedge unfolds toward the middle beds.","changes":[[5,4,"."]]},{"after":2,"text":"The north hedge parts — the top garden is open.","changes":[[3,6,"."]]}],"npcs":[{"id":"reed_listener","r":6,"c":7}],"music":{"root":246.94,"tempo":72}},{"id":"night-4","index":4,"title":"Night 4 — The Bell Ranger's Gate","subtitle":"The Orchard Wall","parSeconds":[60,90],"intro":"The Bell Ranger keeps the orchard wall. The hedges here answer the braziers — one will open, and one will close.","hint":"The eastern corridor is open for now. The hedge knits shut after the second brazier, so mind your path.","clear":"The bell rings once, low and certain. The garden is listening.","rows":["#############","#####..D#..E#","#####...#...#","#####B..#...#","#############","#.B.#.B.#..D#","#...#...#...#","#S..#D......#","#############"],"startWarmth":100,"decayPerStep":4,"brazierGain":42,"dewGain":25,"shifts":[{"after":1,"text":"The hedge beside the first brazier opens toward the bell lawn.","changes":[[5,4,"."]]},{"after":2,"text":"A door opens north — and the eastern corridor knits shut behind you.","changes":[[4,6,"."],[7,8,"#"]]},{"after":3,"text":"The orchard wall gate opens onto the tall east room.","changes":[[3,8,"."]]}],"npcs":[{"id":"bell_ranger","r":7,"c":7}],"music":{"root":261.63,"tempo":76}},{"id":"night-5","index":5,"title":"Night 5 — The Glass Gardener","subtitle":"The Heart of the Loom","parSeconds":[60,90],"intro":"Four wings, four braziers, one sleeping gardener at the heart of the loom. Wake them all, and the garden remembers morning.","hint":"Every brazier opens the next wing. Keep the ember fed — the dewdrops hold warmth too.","clear":"The Glass Gardener opens their eyes. The garden blooms.","rows":["###########","#ww#.B.#ww#","#ww#D..#ww#","###########","#B.#B..#.B#","#..#S..#..#","#.D#...#D.#","###########","#ww#...#ww#","#ww#.E.#ww#","###########"],"startWarmth":100,"decayPerStep":4,"brazierGain":40,"dewGain":25,"shifts":[{"after":1,"text":"The west wing opens.","changes":[[5,3,"."]]},{"after":2,"text":"The north wing opens.","changes":[[3,5,"."]]},{"after":3,"text":"The east wing opens.","changes":[[5,7,"."]]},{"after":4,"text":"The south wing opens — the Glass Gardener is waiting by the last gate.","changes":[[7,5,"."]]}],"npcs":[{"id":"glass_gardener","r":8,"c":4}],"music":{"root":293.66,"tempo":80}}],"events":[{"id":"tailwind","name":"Gentle Tailwind","when":{"stepsAtLeast":6,"warmthBelow":86,"oncePerNight":true},"chance":1.0,"effect":{"type":"tailwind","steps":8},"text":"A tailwind of warm air leans at your back — the ember will burn slower for a few steps."},{"id":"fireflies","name":"Firefly Chorus","when":{"stepsSinceBrazierAtLeast":8,"oncePerNight":true},"chance":1.0,"effect":{"type":"guide","steps":10},"text":"Fireflies gather and drift toward the nearest sleeping brazier."},{"id":"moonbeam","name":"Moonbeam","when":{"warmthBelow":25,"oncePerNight":true},"chance":1.0,"effect":{"type":"warmth","amount":18},"text":"A thread of moonlight slips through the leaves and feeds the ember."},{"id":"fog","name":"Low Fog","when":{"stepsAtLeast":5,"cooldownSteps":22},"chance":0.5,"effect":{"type":"fog","steps":12},"text":"Cool fog rolls over the beds. The ember holds."}],"ending":["The Glass Gardener rises, and the sleeping garden turns its face to the dawn.","Five nights. One ember. Every brazier lit.","Emberloom — a local HTML5 prototype prepared for the Ultimate AI Game Hackathon.","Every line, hint and event in this build comes from a rule engine that ships inside the file. No live AI calls, no login, no cost to play.","© 2026–2027 Neoeurekalab. All Rights Reserved. · neoeurekalab@gmail.com"],"credits":["Design, rules, level data: Neoeurekalab","Dialogue, hints and ambient events: EmberAI rule-mock provider (offline)","Audio: WebAudio oscillator voices synthesized at play time","Cover art: Pillow-rendered offline (docs/emberloom_cover_1280x720.png)","© 2026–2027 Neoeurekalab. All Rights Reserved. · neoeurekalab@gmail.com"]},"personas":{"version":1,"documentation":{"lineFormat":"A trigger's lines are strings or objects {\"when\": {...}, \"text\": \"...\"}. The EmberAI rule-mock provider keeps only lines whose conditions hold for the current game context, prefers the most specific ones (most conditions), and rotates through them deterministically with the run seed.","conditions":{"nightEquals":"stage index (1-based) equals the value","nightMin":"stage index is at least the value","lit":"exact number of lit braziers this night","litMin":"at least this many braziers are lit","allLit":"true when every brazier of the night is lit","warmthBelow":"ember warmth is below the value","warmthAbove":"ember warmth is above the value","stepsAtLeast":"steps taken this night is at least the value","stepsSinceBrazierAtLeast":"steps since the last lit brazier is at least the value","dewTaken":"true when every dewdrop of the night has been collected","firstTalk":"true only on the first conversation with this NPC this night"},"triggers":["stage_start","first_step","brazier_lit","gate_locked","warmth_low","idle_hint","night_clear","dimmed","ending","talk"]},"personas":{"lumi":{"name":"Lumi","title":"Lantern Moth · companion","role":"companion","color":"#F0E442","bio":"A lantern moth who carries a little of the old garden light. Follows the player from night to night and speaks when something matters.","lines":{"stage_start":[{"when":{"nightEquals":1},"text":"The garden is asleep, but you're awake. Stay close to me, little ember."},{"when":{"nightEquals":2},"text":"Listen — the reeds remember the bridges. Wake a brazier and they'll remember again."},{"when":{"nightEquals":3},"text":"The Reed Listener is near. They hear the braziers before we ever see them."},{"when":{"nightEquals":4},"text":"The Bell Ranger's hedges move when the braziers wake. One opens, and one closes. Mind the step."},{"when":{"nightEquals":5},"text":"This is the heart of the loom. Four wings, one gardener. Ready?"},"Another night, another small light. Let's go."],"first_step":["One step at a time. The ember likes company.","See how the warmth dips a little with every step? Braziers are how we fill it back up."],"brazier_lit":[{"when":{"allLit":true},"text":"Every brazier of this night is awake! Find the gate — it will open for you now."},{"when":{"nightEquals":1},"text":"The first brazier takes! Feel how the dark pulls back from the path?"},{"when":{"nightEquals":2},"text":"There! The reeds are listening. Watch the pond."},{"when":{"nightEquals":4},"text":"That's the one — did you see the hedge move?"},{"when":{"nightEquals":5},"text":"The loom hums. Another wing is opening."},"It's awake! The garden shifts to make a way."],"gate_locked":[{"when":{"lit":0},"text":"The gate opens only when every brazier of the night is lit. None yet — let's find the first one."},{"when":{"litMin":1},"text":"Not yet — the gate is sealed while any brazier still sleeps. Count the braziers you've lit."},"The gate is sealed while the braziers sleep."],"warmth_low":[{"when":{"warmthBelow":26},"text":"Careful — the ember is dimming fast. Light a brazier soon, or look for a dewdrop."},"The ember is getting low. A brazier or a dewdrop will feed it."],"idle_hint":[{"when":{"nightEquals":1},"text":"Stand beside a brazier and press Space. Then head for the gate at the bottom right."},{"when":{"nightEquals":2},"text":"The first brazier is just below you on the left. Light it, then cross the reeds."},{"when":{"nightEquals":3},"text":"Each brazier opens the next door of hedge. The Reed Listener in the middle bed can point you on."},{"when":{"nightEquals":4},"text":"Light all three braziers: the lower-left room, the middle lawn, and the top room. The orchard gate is top right."},{"when":{"nightEquals":5},"text":"Every brazier opens the next wing: west, north, east, then south to the gate."},"Try pressing Space beside a brazier, and keep an eye on the warmth bar."],"night_clear":[{"when":{"nightEquals":1},"text":"One night down. The gate remembered how to open."},{"when":{"nightEquals":2},"text":"The reeds did the rest. On to the middle beds?"},{"when":{"nightEquals":3},"text":"The Reed Listener bowed to you. That means something."},{"when":{"nightEquals":4},"text":"Did you hear the bell? It's been a long time since it rang."},{"when":{"nightEquals":5},"text":"You woke every brazier. Go on — the Glass Gardener is waiting."},"The night is lit. Rest a moment, then onward."],"dimmed":["The ember dimmed — no shame in that. The garden will wait while you try the night again.","Too dark, too quick. Shake it off. We'll light it again."],"ending":["You did it. The garden remembers morning because of you.","Five nights, one ember — and every brazier awake. I'll carry this light a little further."]}},"moss_keeper":{"name":"Old Moss","title":"Keeper of the Terrace Beds","role":"npc","color":"#56B4E9","bio":"Old Moss has swept the terrace since before the Long Dark. Speaks in slow sentences and knows which hedges open for a lit ember.","lines":{"talk":[{"when":{"firstTalk":true},"text":"Hm. A live ember, at this hour. The garden hasn't seen one since the Long Dark took the braziers."},{"when":{"allLit":true},"text":"All awake, is it? I can feel the stone warming from here. The gate will take you in."},"The braziers were never just lamps. Wake one and the garden itself reconsiders its paths.","Mind the water. The reeds only bridge it for a lit ember.","If the ember dims, look for dewdrops. They hold a little morning in them."]}},"reed_listener":{"name":"The Reed Listener","title":"Warden of the Middle Beds","role":"npc","color":"#009E73","bio":"A quiet figure who tends the pond in the dark. Hears the braziers before they wake.","lines":{"talk":[{"when":{"firstTalk":true},"text":"Shh. The reeds are telling me where you are. You're loud, for an ember."},{"when":{"litMin":2,"allLit":false},"text":"Two braziers awake already? The high gate is listening. The last one sits in the top corner room."},{"when":{"allLit":true},"text":"There — all awake. The gate at the top right will open for you now."},"Every lit brazier opens the next door of hedge. Follow the light, not the noise.","The dewdrop by the eastern hedge is worth two steps off the path, if your ember runs low.","The brazier by the door is the next one. I heard it stir just now."]}},"bell_ranger":{"name":"The Bell Ranger","title":"Keeper of the Orchard Wall","role":"npc","color":"#CC79A7","bio":"Rings the bell when a night is finished. Has not rung it in a hundred seasons.","lines":{"talk":[{"when":{"firstTalk":true},"text":"I ring the bell when a night is finished. I haven't rung it in a hundred seasons."},{"when":{"litMin":2,"allLit":false},"text":"Heard the hedge knit shut behind the second brazier, did you? I did. It does that every time."},{"when":{"allLit":true},"text":"All three braziers! Go on through the orchard gate — I'll ring it true."},"The eastern corridor is open now, but the second brazier knits that hedge shut. Plan for the long way home.","The orchard gate only opens after the third brazier. It waits in the top room.","Don't rush the dewdrops. A detour of two steps is cheaper than a dim ember."]}},"glass_gardener":{"name":"The Glass Gardener","title":"Keeper of the Heart of the Loom","role":"npc","color":"#E69F00","bio":"The sleeping gardener at the heart of the loom. Has been waiting for a lit ember.","lines":{"talk":[{"when":{"firstTalk":true},"text":"…you came. I heard four braziers wake, one wing after another. I thought I was dreaming of morning."},{"when":{"allLit":true},"text":"The gate beside me is open. Wake me — all the way — and the garden will remember morning."},"Each wing hides a brazier. Light one and the next wing's door remembers how to open.","The dewdrops in the wings are mine. Take them; I'll make more when the garden wakes.","The last gate is in the south wing. I'll be waiting there."]}}}}}</script>
+<!-- EMBEDDED_DATA_END -->
+
+<script>
+(function(){
+'use strict';
+
+/* ------------------------------------------------------------------ *
+ *  Emberloom — single-file HTML5 prototype
+ *  © 2026–2027 Neoeurekalab. All Rights Reserved. · neoeurekalab@gmail.com
+ * ------------------------------------------------------------------ */
+
+var WRAP = JSON.parse(document.getElementById('world-data').textContent);
+var WORLD = WRAP.world || {};
+var PERSONAS = WRAP.personas || { personas: {} };
+var RULES = WORLD.rules || {};
+var PAL = WORLD.palette || {};
+
+/* ------------------------------ utils ------------------------------ */
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t){ return a + (b - a) * t; }
+function nowMs(){ return performance.now(); }
+function hashStr(s){ var h = 2166136261; for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function hash01(n){ n = (n ^ 61) ^ (n >>> 16); n = n + (n << 3); n = n ^ (n >>> 4); n = Math.imul(n, 0x27d4eb2d); n = n ^ (n >>> 15); return (n >>> 0) / 4294967296; }
+
+/* ----------------------------- audio ------------------------------- */
+var AudioSys = {
+  ctx: null, master: null, muted: false,
+  init: function(){
+    if (this.ctx) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = (WORLD.audio && WORLD.audio.master) || 0.18;
+      this.master.connect(this.ctx.destination);
+    } catch (e) { this.ctx = null; }
+  },
+  unlock: function(){
+    this.init();
+    if (this.ctx && this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) {} }
+  },
+  tone: function(freq, dur, type, gain, when, slideTo){
+    if (!this.ctx || this.muted) return;
+    try {
+      var t = this.ctx.currentTime + (when || 0);
+      var o = this.ctx.createOscillator();
+      var g = this.ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain || 0.3, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) {}
+  },
+  step: function(){ this.tone(196, 0.06, 'triangle', 0.07); },
+  bump: function(){ this.tone(98, 0.09, 'sine', 0.10); },
+  water: function(){ this.tone(147, 0.16, 'sine', 0.09, 0, 98); },
+  blip: function(){ this.tone(659, 0.07, 'sine', 0.10); },
+  dew: function(){ this.tone(1319, 0.10, 'sine', 0.12); this.tone(1760, 0.14, 'sine', 0.08, 0.05); },
+  brazier: function(n, root){
+    var base = (root || 220) * 2;
+    var semis = [0, 4, 7, 12];
+    for (var i = 0; i < 3; i++){
+      this.tone(base * Math.pow(2, (semis[(i + n) % semis.length]) / 12), 0.35, 'sine', 0.14, i * 0.07);
+    }
+    this.tone(base / 2, 0.5, 'triangle', 0.08, 0);
+  },
+  event: function(root){ var b = (root || 220) * 1.5; this.tone(b, 0.25, 'sine', 0.09); this.tone(b * 1.5, 0.3, 'sine', 0.07, 0.1); },
+  clear: function(root){
+    var b = (root || 220) * 2, semis = [0, 4, 7, 12, 16];
+    for (var i = 0; i < semis.length; i++) this.tone(b * Math.pow(2, semis[i] / 12), 0.5, 'sine', 0.12, i * 0.09);
+  },
+  dim: function(){ this.tone(246, 0.7, 'sine', 0.14, 0, 62); }
+};
+
+/* ----------------------------- EmberAI ----------------------------- *
+ *  A tiny provider interface so a different dialogue/event engine can  *
+ *  be registered without touching the game loop:                      *
+ *     EmberAI.registerProvider(name, { dialogue, hint, event })       *
+ *     EmberAI.setProvider(name)                                       *
+ *  The shipped provider is a deterministic rule engine ('rule-mock')  *
+ *  that runs entirely offline. No network calls are made anywhere.    *
+ * ------------------------------------------------------------------- */
+function condHolds(when, ctx){
+  for (var k in when){
+    var v = when[k];
+    switch (k){
+      case 'nightEquals': if (ctx.night !== v) return false; break;
+      case 'nightMin': if (!(ctx.night >= v)) return false; break;
+      case 'nightMax': if (!(ctx.night <= v)) return false; break;
+      case 'lit': if (ctx.lit !== v) return false; break;
+      case 'litMin': if (!(ctx.lit >= v)) return false; break;
+      case 'allLit': if (!!ctx.allLit !== !!v) return false; break;
+      case 'warmthBelow': if (!(ctx.warmth < v)) return false; break;
+      case 'warmthAbove': if (!(ctx.warmth > v)) return false; break;
+      case 'stepsAtLeast': if (!(ctx.steps >= v)) return false; break;
+      case 'stepsSinceBrazierAtLeast': if (!(ctx.stepsSinceBrazier >= v)) return false; break;
+      case 'dewTaken': if (!!ctx.dewTaken !== !!v) return false; break;
+      case 'firstTalk': if (!!ctx.firstTalk !== !!v) return false; break;
+      default: return false;
+    }
+  }
+  return true;
+}
+
+function makeRuleProvider(personas, events, seed){
+  var counters = {};
+  function selectLines(npcId, trigger, ctx){
+    var p = personas.personas[npcId];
+    if (!p || !p.lines) return null;
+    var pool = p.lines[trigger] || [];
+    var items = [];
+    for (var i = 0; i < pool.length; i++){
+      var l = pool[i];
+      if (typeof l === 'string') items.push({ when: null, text: l });
+      else if (l && l.text) items.push({ when: l.when || null, text: l.text });
+    }
+    var applicable = [];
+    for (var j = 0; j < items.length; j++){
+      if (!items[j].when || condHolds(items[j].when, ctx)) applicable.push(items[j]);
+    }
+    if (!applicable.length) return null;
+    var withWhen = applicable.filter(function(it){ return !!it.when; });
+    var finalPool = applicable;
+    if (withWhen.length){
+      var maxSpec = 0;
+      withWhen.forEach(function(it){ maxSpec = Math.max(maxSpec, Object.keys(it.when).length); });
+      finalPool = withWhen.filter(function(it){ return Object.keys(it.when).length === maxSpec; });
+    }
+    var key = npcId + '|' + trigger;
+    var idx = counters[key] || 0;
+    counters[key] = idx + 1;
+    var pick = finalPool[idx % finalPool.length];
+    return { npc: npcId, name: p.name, title: p.title, color: p.color, trigger: trigger, text: pick.text };
+  }
+  function dialogue(npcId, trigger, ctx){ return selectLines(npcId, trigger, ctx); }
+  function hint(ctx){ return selectLines('lumi', 'idle_hint', ctx); }
+  function event(ctx){
+    for (var i = 0; i < events.length; i++){
+      var ev = events[i], w = ev.when || {};
+      if (w.oncePerNight && ctx.fired.has(ev.id)) continue;
+      var last = ctx.lastEventStep[ev.id];
+      if (w.cooldownSteps != null && last != null && (ctx.steps - last) < w.cooldownSteps) continue;
+      if (w.minNight != null && ctx.index < w.minNight) continue;
+      if (w.maxNight != null && ctx.index > w.maxNight) continue;
+      if (w.stepsAtLeast != null && ctx.steps < w.stepsAtLeast) continue;
+      if (w.stepsSinceBrazierAtLeast != null && ctx.stepsSinceBrazier < w.stepsSinceBrazierAtLeast) continue;
+      if (w.warmthBelow != null && !(ctx.warmth < w.warmthBelow)) continue;
+      if (w.warmthAbove != null && !(ctx.warmth > w.warmthAbove)) continue;
+      var roll = hash01((seed ^ Math.imul(ctx.index, 7919) ^ Math.imul(ctx.steps, 104729) ^ hashStr(ev.id)) >>> 0);
+      if (roll > (ev.chance == null ? 1 : ev.chance)) continue;
+      return { id: ev.id, name: ev.name, text: ev.text, effect: ev.effect };
+    }
+    return null;
+  }
+  return { id: 'rule-mock', kind: 'deterministic rule engine (offline)', dialogue: dialogue, hint: hint, event: event };
+}
+
+var EmberAI = (function(){
+  var providers = {};
+  var activeName = (WORLD.ai && WORLD.ai.provider) || 'rule-mock';
+  return {
+    registerProvider: function(name, impl){
+      if (!impl || typeof impl.dialogue !== 'function' || typeof impl.event !== 'function'){
+        throw new Error('provider must implement dialogue() and event()');
+      }
+      providers[name] = impl;
+      return name;
+    },
+    setProvider: function(name){
+      if (!providers[name]) throw new Error('unknown AI provider: ' + name);
+      activeName = name;
+    },
+    name: function(){ return activeName; },
+    list: function(){ return Object.keys(providers); },
+    dialogue: function(npcId, trigger, ctx){ return providers[activeName].dialogue(npcId, trigger, ctx); },
+    hint: function(ctx){ return providers[activeName].hint(ctx); },
+    event: function(ctx){ return providers[activeName].event(ctx); },
+    info: function(){ return { provider: activeName, interface: 'window.EmberAI', offline: true }; }
+  };
+})();
+EmberAI.registerProvider('rule-mock', makeRuleProvider(PERSONAS, WORLD.events || [], (WORLD.meta && WORLD.meta.seed) || 1));
+
+/* --------------------------- game state ---------------------------- */
+var G = {
+  screen: 'title',
+  settings: { muted: false, reducedMotion: false },
+  save: { nextNight: 1, cleared: 0, best: {} },
+  stageIndex: 0,
+  st: null,
+  lastClear: null
+};
+
+function loadStore(key, fallback){
+  try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+}
+function saveStore(key, val){ try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+function loadPersistent(){
+  var s = loadStore(RULES.settingsKey, null);
+  if (s && typeof s === 'object'){
+    G.settings.muted = !!s.muted;
+    G.settings.reducedMotion = !!s.reducedMotion;
+  }
+  var sv = loadStore(RULES.saveKey, null);
+  if (sv && typeof sv === 'object'){
+    G.save.nextNight = clamp(Number(sv.nextNight) || 1, 1, (WORLD.stages || []).length || 1);
+    G.save.cleared = clamp(Number(sv.cleared) || 0, 0, (WORLD.stages || []).length || 1);
+    G.save.best = (sv.best && typeof sv.best === 'object') ? sv.best : {};
+  }
+  AudioSys.muted = G.settings.muted;
+}
+function persistSettings(){ saveStore(RULES.settingsKey, G.settings); }
+function persistSave(){ saveStore(RULES.saveKey, G.save); }
+
+/* --------------------------- canvas setup -------------------------- */
+var canvas = document.getElementById('board');
+var ctx = canvas.getContext('2d');
+var W = 960, H = 640;
+var BOARD = { x: 24, y: 76, w: 912, h: 486 };
+
+function fit(){
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var s = Math.min(window.innerWidth / W, window.innerHeight / H, 1);
+  document.getElementById('app').style.transform = 'scale(' + s + ')';
+}
+window.addEventListener('resize', fit);
+
+/* --------------------------- night state --------------------------- */
+function buildState(stageIdx){
+  var stage = WORLD.stages[stageIdx];
+  var rows = stage.rows, h = rows.length, w = rows[0].length;
+  var grid = [], braziers = [], dew = [], player = null;
+  for (var r = 0; r < h; r++){
+    var line = [];
+    for (var c = 0; c < w; c++){
+      var ch = rows[r].charAt(c);
+      if (ch === 'B') braziers.push({ r: r, c: c, lit: false });
+      if (ch === 'D') dew.push({ r: r, c: c, taken: false });
+      if (ch === 'S') player = { r: r, c: c };
+      line.push(ch);
+    }
+    grid.push(line);
+  }
+  if (!player) player = { r: 1, c: 1 };
+  var st = {
+    stage: stage,
+    index: stageIdx,
+    grid: grid,
+    rows: h, cols: w,
+    braziers: braziers,
+    dew: dew,
+    npcs: (stage.npcs || []).map(function(n){ return { id: n.id, r: n.r, c: n.c }; }),
+    player: { r: player.r, c: player.c },
+    facing: { dr: 0, dc: 0 },
+    tween: null,
+    maxWarmth: RULES.maxWarmth || 100,
+    warmth: stage.startWarmth != null ? stage.startWarmth : (RULES.defaultStartWarmth || 100),
+    decay: stage.decayPerStep != null ? stage.decayPerStep : (RULES.defaultDecayPerStep || 2),
+    brazierGain: stage.brazierGain != null ? stage.brazierGain : (RULES.defaultBrazierGain || 45),
+    dewGain: stage.dewGain != null ? stage.dewGain : (RULES.defaultDewGain || 25),
+    steps: 0,
+    stepsSinceBrazier: 0,
+    litCount: 0,
+    totalBraziers: braziers.length,
+    dewTaken: 0,
+    totalDew: dew.length,
+    appliedShifts: {},
+    fired: new Set(),
+    lastEventStep: {},
+    eventsFired: [],
+    modifier: { tailwindSteps: 0, fogSteps: 0, guideSteps: 0, guideBrazier: -1 },
+    flags: { firstStepDone: false, warmthHintShown: false, idleHintShown: false, waterToastAt: 0 },
+    talkCounts: {},
+    dialog: { active: false, npc: null },
+    say: null,
+    toast: null,
+    startTime: 0,
+    elapsedMs: 0,
+    finished: false,
+    m: null
+  };
+  st.m = tileMetrics(st);
+  return st;
+}
+
+function tileMetrics(st){
+  var tile = Math.floor(Math.min(BOARD.w / st.cols, BOARD.h / st.rows));
+  var ox = Math.round(BOARD.x + (BOARD.w - tile * st.cols) / 2);
+  var oy = Math.round(BOARD.y + (BOARD.h - tile * st.rows) / 2);
+  return { tile: tile, ox: ox, oy: oy, cols: st.cols, rows: st.rows };
+}
+
+function cellAt(r, c){
+  var st = G.st;
+  if (!st || r < 0 || c < 0 || r >= st.rows || c >= st.cols) return '#';
+  return st.grid[r][c];
+}
+
+function snapshotCtx(){
+  var st = G.st;
+  return {
+    night: st.stage.index,
+    lit: st.litCount,
+    allLit: st.litCount === st.totalBraziers,
+    warmth: st.warmth,
+    steps: st.steps,
+    stepsSinceBrazier: st.stepsSinceBrazier,
+    dewTaken: st.dewTaken === st.totalDew,
+    firstTalk: false
+  };
+}
+
+/* --------------------------- UI helpers ---------------------------- */
+var overlayEl = document.getElementById('overlay');
+var panelEl = document.getElementById('panel');
+var sayEl = document.getElementById('say');
+var toastEl = document.getElementById('toast');
+var hudNight = document.getElementById('hud-night');
+var hudSub = document.getElementById('hud-sub');
+var hudBraziers = document.getElementById('hud-braziers');
+var hudFill = document.getElementById('hud-warmth-fill');
+var hudNum = document.getElementById('hud-warmth-num');
+var hudAi = document.getElementById('hud-ai');
+
+function showOverlay(html, center){
+  panelEl.innerHTML = html;
+  panelEl.className = center ? 'center' : '';
+  overlayEl.className = 'on';
+}
+function hideOverlay(){ overlayEl.className = ''; }
+
+function sayLine(line, ttlMs, isDialog){
+  if (!line) return;
+  var st = G.st;
+  if (!st) return;
+  st.say = { line: line, until: nowMs() + (ttlMs || 4000), dialog: !!isDialog };
+  sayEl.className = 'on';
+  sayEl.querySelector('.who').textContent = line.name;
+  sayEl.querySelector('.who').style.color = line.color || '#F0E442';
+  sayEl.querySelector('.txt').textContent = line.text;
+  sayEl.querySelector('.hint').textContent = isDialog ? 'Space to close' : '';
+}
+function clearSay(){
+  var st = G.st;
+  if (st) st.say = null;
+  sayEl.className = '';
+}
+function toast(text, ttlMs){
+  var st = G.st;
+  if (!st) return;
+  st.toast = { text: text, until: nowMs() + (ttlMs || 3000) };
+  toastEl.textContent = text;
+  toastEl.className = 'on';
+}
+
+function syncHud(){
+  var st = G.st;
+  if (!st){
+    hudNight.textContent = 'Emberloom';
+    hudSub.textContent = 'five nights · one ember';
+    hudBraziers.innerHTML = '';
+    hudFill.style.width = '0%';
+    hudNum.textContent = '';
+    hudAi.textContent = 'AI: ' + EmberAI.name() + ' · offline';
+    return;
+  }
+  hudNight.textContent = 'Night ' + st.stage.index + ' of ' + WORLD.stages.length + ' — ' + st.stage.title.replace(/^Night \d+ — /, '');
+  hudSub.textContent = st.stage.subtitle || '';
+  var dots = '';
+  for (var i = 0; i < st.totalBraziers; i++){
+    dots += '<span class="dot' + (st.braziers[i].lit ? ' lit' : '') + '"></span>';
+  }
+  hudBraziers.innerHTML = dots + '<span style="margin-left:4px">' + st.litCount + '/' + st.totalBraziers + ' braziers</span>';
+  var pct = clamp(Math.round((st.warmth / st.maxWarmth) * 100), 0, 100);
+  hudFill.style.width = pct + '%';
+  hudNum.textContent = Math.max(0, Math.round(st.warmth)) + '';
+  hudAi.textContent = 'AI: ' + EmberAI.name() + ' · offline';
+  if (st.say && st.say.dialog) sayEl.querySelector('.hint').textContent = 'Space to close';
+}
+
+/* --------------------------- screens ------------------------------- */
+function showTitle(){
+  G.screen = 'title';
+  clearSay();
+  toastEl.className = '';
+  var total = WORLD.stages.length;
+  var next = clamp(G.save.nextNight, 1, total);
+  var cleared = G.save.cleared;
+  var cta = cleared > 0
+    ? 'Press <kbd>Enter</kbd> or <kbd>Space</kbd> to continue — Night ' + next
+    : 'Press <kbd>Enter</kbd> or <kbd>Space</kbd> to begin — Night 1';
+  showOverlay(
+    '<div class="center">' +
+      '<div class="kicker">A cozy browser puzzle-adventure</div>' +
+      '<h1>EMBERLOOM</h1>' +
+      '<p class="lead">Five nights. One ember.</p>' +
+      '<p>One small ember wakes in a sleeping garden. Carry it from brazier to brazier across five short nights, and let the paths shift as the light returns.</p>' +
+      '<p class="cta">' + cta + '</p>' +
+      '<p class="cta2"><kbd>H</kbd> How to play &nbsp;·&nbsp; <kbd>M</kbd> Sound: ' + (G.settings.muted ? 'OFF' : 'ON') + ' &nbsp;·&nbsp; <kbd>R</kbd> Reduced motion: ' + (G.settings.reducedMotion ? 'ON' : 'OFF') + '</p>' +
+      '<p class="foot">Prototype ' + (WORLD.meta ? WORLD.meta.version : '') + ' · AI provider: ' + EmberAI.name() + ' (offline rule engine) · no login · no network · progress saved in this browser only<br>' +
+      '© 2026–2027 Neoeurekalab. All Rights Reserved. · neoeurekalab@gmail.com</p>' +
+    '</div>', true);
+}
+function showHelp(){
+  G.screen = 'help';
+  showOverlay(
+    '<div class="kicker">How to play</div>' +
+    '<h2>Keep the ember warm. Wake the braziers.</h2>' +
+    '<div class="grid2">' +
+      '<div><kbd>W A S D</kbd> / <kbd>Arrows</kbd> — move one tile</div>' +
+      '<div><kbd>Space</kbd> / <kbd>E</kbd> — light a brazier, talk to an NPC</div>' +
+      '<div><kbd>P</kbd> / <kbd>Esc</kbd> — pause</div>' +
+      '<div><kbd>M</kbd> — sound on / off</div>' +
+      '<div><kbd>R</kbd> — reduced motion on / off</div>' +
+      '<div><kbd>Enter</kbd> — confirm</div>' +
+    '</div>' +
+    '<p>Every step costs warmth. Light a brazier (stand on it or beside it and press <kbd>Space</kbd>) to refill the ember and shift the garden — hedges open, bridges of reed rise, and sometimes one hedge closes behind you.</p>' +
+    '<p>Dewdrops refill a little warmth. The gate <b>E</b> only opens when every brazier of the night is lit. If the ember dims, that night simply restarts.</p>' +
+    '<div class="box"><span class="lbl">Lumi, your lantern-moth companion</span>She speaks when the ember runs low, when a gate is locked, or when you have been still for a while — and she offers one short hint per night if you press <kbd>Space</kbd> with nothing beside you.</div>' +
+    '<p class="cta">Press <kbd>Enter</kbd>, <kbd>Space</kbd> or <kbd>Esc</kbd> to go back</p>', false);
+}
+function startNight(stageIdx){
+  G.stageIndex = clamp(stageIdx, 0, WORLD.stages.length - 1);
+  G.st = buildState(G.stageIndex);
+  G.screen = 'intro';
+  var st = G.st;
+  sayEl.className = '';
+  toastEl.className = '';
+  showOverlay(
+    '<div class="kicker">Night ' + st.stage.index + ' of ' + WORLD.stages.length + '</div>' +
+    '<h2>' + st.stage.title + '</h2>' +
+    '<p style="color:#A9B0C8;font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin-top:-4px">' + (st.stage.subtitle || '') + '</p>' +
+    '<p>' + st.stage.intro + '</p>' +
+    '<div class="box"><span class="lbl">Lumi\'s note</span>' + st.stage.hint + '</div>' +
+    '<p class="cta">Press <kbd>Enter</kbd> or <kbd>Space</kbd> to step into the night</p>' +
+    '<p class="cta2"><kbd>Esc</kbd> back to the title</p>', false);
+}
+function beginNight(){
+  var st = G.st;
+  if (!st) return;
+  G.screen = 'playing';
+  st.startTime = nowMs();
+  hideOverlay();
+  var line = EmberAI.dialogue('lumi', 'stage_start', snapshotCtx());
+  if (line) sayLine(line, 4600);
+}
+function pauseGame(){
+  if (G.screen !== 'playing') return;
+  G.screen = 'pause';
+  G.st.pausedAt = nowMs();
+  showOverlay(
+    '<div class="kicker">Paused</div>' +
+    '<h2>Night ' + G.st.stage.index + ' — ' + G.st.stage.title.replace(/^Night \d+ — /, '') + '</h2>' +
+    '<div class="grid2">' +
+      '<div><kbd>Enter</kbd> / <kbd>P</kbd> — resume</div>' +
+      '<div><kbd>N</kbd> — restart this night</div>' +
+      '<div><kbd>T</kbd> — back to title (progress kept)</div>' +
+      '<div><kbd>M</kbd> sound: ' + (G.settings.muted ? 'OFF' : 'ON') + ' · <kbd>R</kbd> reduced motion: ' + (G.settings.reducedMotion ? 'ON' : 'OFF') + '</div>' +
+    '</div>' +
+    '<div class="box"><span class="lbl">Progress</span>Steps ' + G.st.steps + ' · Braziers ' + G.st.litCount + '/' + G.st.totalBraziers + ' · Warmth ' + Math.max(0, Math.round(G.st.warmth)) + '</div>', false);
+}
+function resumeGame(){
+  if (G.screen !== 'pause') return;
+  G.screen = 'playing';
+  if (G.st && G.st.pausedAt){ G.st.startTime += (nowMs() - G.st.pausedAt); G.st.pausedAt = 0; }
+  hideOverlay();
+}
+function showNightClear(rec){
+  G.screen = 'nightclear';
+  clearSay();
+  var st = G.st;
+  var nextIdx = st.stage.index; // 0-based index of the next night
+  var bestStr = G.save.best[st.stage.id] ? (G.save.best[st.stage.id].steps + ' steps') : (rec.steps + ' steps');
+  var line = EmberAI.dialogue('lumi', 'night_clear', snapshotCtx());
+  showOverlay(
+    '<div class="kicker">Night ' + st.stage.index + ' complete</div>' +
+    '<h2>' + st.stage.clear + '</h2>' +
+    '<table>' +
+      '<tr><td>Steps taken</td><td class="r">' + rec.steps + '</td></tr>' +
+      '<tr><td>Best steps for this night</td><td class="r">' + bestStr + '</td></tr>' +
+      '<tr><td>Warmth left</td><td class="r">' + rec.warmth + ' / ' + st.maxWarmth + '</td></tr>' +
+      '<tr><td>Time this attempt</td><td class="r">' + rec.seconds.toFixed(1) + ' s</td></tr>' +
+      '<tr><td>Dewdrops collected</td><td class="r">' + st.dewTaken + ' / ' + st.totalDew + '</td></tr>' +
+    '</table>' +
+    (line ? '<div class="box"><span class="lbl">' + line.name + '</span>' + line.text + '</div>' : '') +
+    '<p class="cta">Press <kbd>Enter</kbd> to continue — Night ' + (nextIdx + 1) + '</p>', false);
+}
+function showDimmed(){
+  var st = G.st;
+  G.screen = 'dimmed';
+  st.warmth = 0;
+  AudioSys.dim();
+  clearSay();
+  var line = EmberAI.dialogue('lumi', 'dimmed', snapshotCtx());
+  showOverlay(
+    '<div class="kicker">Night ' + st.stage.index + '</div>' +
+    '<h2>The ember dimmed.</h2>' +
+    (line ? '<p>' + line.text + '</p>' : '') +
+    '<div class="box"><span class="lbl">This attempt</span>Steps ' + st.steps + ' · Braziers ' + st.litCount + '/' + st.totalBraziers + ' · The night simply starts again.</div>' +
+    '<p class="cta">Press <kbd>Enter</kbd> or <kbd>Space</kbd> to try Night ' + st.stage.index + ' again</p>' +
+    '<p class="cta2"><kbd>T</kbd> back to the title</p>', false);
+}
+function showEnding(){
+  G.screen = 'ending';
+  clearSay();
+  var lines = (WORLD.ending || []).map(function(t){ return '<p>' + t + '</p>'; }).join('');
+  var credits = (WORLD.credits || []).map(function(t){ return t; }).join('<br>');
+  var line = EmberAI.dialogue('lumi', 'ending', snapshotCtx());
+  showOverlay(
+    '<div class="center">' +
+      '<div class="kicker">The garden remembers morning</div>' +
+      '<h1 style="font-size:34px">EMBERLOOM</h1>' +
+      '<div class="lines">' + lines + '</div>' +
+      (line ? '<div class="box" style="text-align:left"><span class="lbl">' + line.name + '</span>' + line.text + '</div>' : '') +
+      '<div class="credits">' + credits + '</div>' +
+      '<p class="cta">Press <kbd>Enter</kbd> to return to the title</p>' +
+    '</div>', true);
+}
+
+/* --------------------------- core rules ---------------------------- */
+function movePlayer(nr, nc){
+  var st = G.st;
+  st.tween = { fromR: st.player.r, fromC: st.player.c, t0: nowMs() };
+  st.player.r = nr;
+  st.player.c = nc;
+}
+
+function step(dr, dc){
+  var st = G.st;
+  if (!st || st.finished || G.screen !== 'playing') return;
+  if (st.dialog.active) return;
+  st.facing = { dr: dr, dc: dc };
+  var nr = st.player.r + dr, nc = st.player.c + dc;
+  var ch = cellAt(nr, nc);
+  if (ch === '#'){
+    AudioSys.bump();
+    return;
+  }
+  if (ch === 'w'){
+    AudioSys.water();
+    if (nowMs() - st.flags.waterToastAt > 1500){
+      st.flags.waterToastAt = nowMs();
+      toast('Deep water — the reeds have not bridged it yet.', 1700);
+    }
+    return;
+  }
+  if (ch === 'E'){
+    if (st.litCount === st.totalBraziers){
+      movePlayer(nr, nc);
+      st.steps++;
+      st.warmth = Math.max(0, st.warmth - st.decay);
+      completeNight();
+    } else {
+      gateLocked();
+    }
+    return;
+  }
+  // walkable: '.' or 'B' or 'D'
+  movePlayer(nr, nc);
+  st.steps++;
+  var decay = st.decay;
+  if (st.modifier.tailwindSteps > 0){
+    decay = Math.max(1, Math.ceil(decay * (RULES.tailwindFactor || 0.5)));
+    st.modifier.tailwindSteps--;
+  }
+  st.warmth -= decay;
+  st.stepsSinceBrazier++;
+  if (st.modifier.fogSteps > 0) st.modifier.fogSteps--;
+  if (st.modifier.guideSteps > 0) st.modifier.guideSteps--;
+  AudioSys.step();
+  // dewdrop pickup
+  for (var i = 0; i < st.dew.length; i++){
+    var d = st.dew[i];
+    if (!d.taken && d.r === nr && d.c === nc){
+      d.taken = true;
+      st.dewTaken++;
+      st.warmth = Math.min(st.maxWarmth, st.warmth + st.dewGain);
+      toast('Dewdrop — the ember steadies (+' + st.dewGain + ' warmth)', 2200);
+      AudioSys.dew();
+    }
+  }
+  if (!st.flags.firstStepDone && st.steps >= 2){
+    st.flags.firstStepDone = true;
+    if (!st.say) sayLine(EmberAI.dialogue('lumi', 'first_step', snapshotCtx()), 3600);
+  }
+  tickEvents();
+  if (st.warmth <= 0){
+    showDimmed();
+    return;
+  }
+  checkHints();
+}
+
+function gateLocked(){
+  var st = G.st;
+  AudioSys.bump();
+  var line = EmberAI.dialogue('lumi', 'gate_locked', snapshotCtx());
+  if (line) sayLine(line, 4200);
+}
+
+function lightBrazier(idx){
+  var st = G.st;
+  var b = st.braziers[idx];
+  if (!b || b.lit) return;
+  b.lit = true;
+  st.litCount++;
+  st.warmth = Math.min(st.maxWarmth, st.warmth + st.brazierGain);
+  st.stepsSinceBrazier = 0;
+  st.flags.warmthHintShown = false;
+  st.flags.idleHintShown = false;
+  AudioSys.brazier(st.litCount, st.stage.music ? st.stage.music.root : 220);
+  var shiftText = null;
+  var shifts = st.stage.shifts || [];
+  for (var s = 0; s < shifts.length; s++){
+    var sh = shifts[s];
+    if (st.litCount >= sh.after && !st.appliedShifts[sh.after]){
+      st.appliedShifts[sh.after] = true;
+      for (var k = 0; k < sh.changes.length; k++){
+        var chg = sh.changes[k];
+        st.grid[chg[0]][chg[1]] = chg[2];
+      }
+      shiftText = sh.text;
+    }
+  }
+  var line = EmberAI.dialogue('lumi', 'brazier_lit', snapshotCtx());
+  if (line) sayLine(line, 4300);
+  if (shiftText) toast(shiftText, 4400);
+  tickEvents();
+}
+
+function talkTo(npcId){
+  var st = G.st;
+  var ctx = snapshotCtx();
+  ctx.firstTalk = (st.talkCounts[npcId] || 0) === 0;
+  var line = EmberAI.dialogue(npcId, 'talk', ctx);
+  st.talkCounts[npcId] = (st.talkCounts[npcId] || 0) + 1;
+  if (line){
+    st.dialog.active = true;
+    st.dialog.npc = npcId;
+    sayLine(line, 0, true);
+    AudioSys.blip();
+  }
+}
+function closeDialog(){
+  var st = G.st;
+  if (!st) return;
+  st.dialog.active = false;
+  st.dialog.npc = null;
+  clearSay();
+}
+
+function interact(){
+  var st = G.st;
+  if (!st || st.finished || G.screen !== 'playing') return;
+  if (st.dialog.active){ closeDialog(); return; }
+  // nearest unlit brazier on or next to the player
+  var best = -1, bestD = 9;
+  for (var i = 0; i < st.braziers.length; i++){
+    var b = st.braziers[i];
+    if (b.lit) continue;
+    var d = Math.abs(b.r - st.player.r) + Math.abs(b.c - st.player.c);
+    if (d <= 1 && d < bestD){ best = i; bestD = d; }
+  }
+  if (best >= 0){ lightBrazier(best); return; }
+  // NPC on or next to the player
+  for (var n = 0; n < st.npcs.length; n++){
+    var npc = st.npcs[n];
+    if (Math.abs(npc.r - st.player.r) + Math.abs(npc.c - st.player.c) <= 1){
+      talkTo(npc.id);
+      return;
+    }
+  }
+  // blocked gate next to the player
+  if (st.litCount < st.totalBraziers){
+    var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (var k = 0; k < dirs.length; k++){
+      if (cellAt(st.player.r + dirs[k][0], st.player.c + dirs[k][1]) === 'E'){ gateLocked(); return; }
+    }
+  }
+  // otherwise Lumi offers one short hint
+  var line = EmberAI.hint(snapshotCtx());
+  if (line){ sayLine(line, 4600); AudioSys.blip(); }
+}
+
+function tickEvents(){
+  var st = G.st;
+  if (!WORLD.events || !WORLD.events.length) return;
+  var ev = EmberAI.event({
+    index: st.stage.index,
+    stageId: st.stage.id,
+    steps: st.steps,
+    stepsSinceBrazier: st.stepsSinceBrazier,
+    warmth: st.warmth,
+    maxWarmth: st.maxWarmth,
+    lit: st.litCount,
+    totalBraziers: st.totalBraziers,
+    fired: st.fired,
+    lastEventStep: st.lastEventStep
+  });
+  if (!ev) return;
+  st.fired.add(ev.id);
+  st.lastEventStep[ev.id] = st.steps;
+  st.eventsFired.push(ev.id);
+  var fx = ev.effect || {};
+  if (fx.type === 'tailwind') st.modifier.tailwindSteps = fx.steps;
+  else if (fx.type === 'guide'){ st.modifier.guideSteps = fx.steps; st.modifier.guideBrazier = nearestUnlitBrazier(); }
+  else if (fx.type === 'warmth') st.warmth = Math.min(st.maxWarmth, st.warmth + fx.amount);
+  else if (fx.type === 'fog') st.modifier.fogSteps = fx.steps;
+  toast(ev.name + ' — ' + ev.text, 4800);
+  AudioSys.event(st.stage.music ? st.stage.music.root : 220);
+}
+
+function nearestUnlitBrazier(){
+  var st = G.st, best = -1, bestD = 1e9;
+  for (var i = 0; i < st.braziers.length; i++){
+    var b = st.braziers[i];
+    if (b.lit) continue;
+    var d = Math.abs(b.r - st.player.r) + Math.abs(b.c - st.player.c);
+    if (d < bestD){ bestD = d; best = i; }
+  }
+  return best;
+}
+
+function checkHints(){
+  var st = G.st;
+  if (st.say && (st.say.dialog || st.say.until > nowMs())) return;
+  if (st.warmth <= (RULES.hintWarmthThreshold || 38) && !st.flags.warmthHintShown){
+    var l1 = EmberAI.dialogue('lumi', 'warmth_low', snapshotCtx());
+    if (l1){ st.flags.warmthHintShown = true; sayLine(l1, 4800); AudioSys.blip(); return; }
+  }
+  if (st.stepsSinceBrazier >= (RULES.hintIdleSteps || 12) && !st.flags.idleHintShown){
+    var l2 = EmberAI.dialogue('lumi', 'idle_hint', snapshotCtx());
+    if (l2){ st.flags.idleHintShown = true; sayLine(l2, 5200); AudioSys.blip(); }
+  }
+}
+
+function completeNight(){
+  var st = G.st;
+  if (st.finished) return;
+  st.finished = true;
+  st.elapsedMs = Math.max(0, nowMs() - st.startTime);
+  AudioSys.clear(st.stage.music ? st.stage.music.root : 220);
+  var rec = { steps: st.steps, warmth: Math.max(0, Math.round(st.warmth)), seconds: st.elapsedMs / 1000, events: st.eventsFired.slice() };
+  var prev = G.save.best[st.stage.id];
+  if (!prev || rec.steps < prev.steps) G.save.best[st.stage.id] = { steps: rec.steps, warmth: rec.warmth, seconds: +rec.seconds.toFixed(1) };
+  if (st.stage.index > G.save.cleared) G.save.cleared = st.stage.index;
+  G.save.nextNight = clamp(st.stage.index + 1, 1, WORLD.stages.length);
+  persistSave();
+  G.lastClear = rec;
+  if (st.stage.index >= WORLD.stages.length){ showEnding(); }
+  else { showNightClear(rec); }
+}
+
+/* --------------------------- drawing ------------------------------- */
+function drawBackdrop(t, withMoon){
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#070B16'); g.addColorStop(0.6, '#0C1430'); g.addColorStop(1, '#0A1024');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // stars (deterministic)
+  for (var i = 0; i < 60; i++){
+    var sx = hash01(i * 31 + 7) * W, sy = hash01(i * 47 + 3) * H * 0.7;
+    var a = 0.12 + 0.35 * hash01(i * 11 + 5);
+    ctx.fillStyle = 'rgba(220,230,255,' + a.toFixed(3) + ')';
+    ctx.fillRect(sx, sy, 1.6, 1.6);
+  }
+  if (withMoon){
+    var mg = ctx.createRadialGradient(800, 128, 8, 800, 128, 190);
+    mg.addColorStop(0, 'rgba(86,180,233,0.28)'); mg.addColorStop(1, 'rgba(86,180,233,0)');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(800, 128, 190, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#BFE0F5'; ctx.beginPath(); ctx.arc(800, 128, 30, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0C1430'; ctx.beginPath(); ctx.arc(789, 119, 27, 0, Math.PI * 2); ctx.fill();
+  }
+  drawParticles(t);
+}
+function drawParticles(t){
+  if (G.settings.reducedMotion) return;
+  for (var i = 0; i < 26; i++){
+    var bx = hash01(i * 7 + 11) * W;
+    var speed = 8 + hash01(i * 13 + 3) * 18;
+    var y = (hash01(i * 5 + 2) * H - t * 0.001 * speed) % H; if (y < 0) y += H;
+    var x = bx + Math.sin(t * 0.0007 + i) * 18;
+    var a = 0.22 + 0.35 * hash01(i * 17 + 9);
+    ctx.fillStyle = 'rgba(230,159,0,' + a.toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(x, y, 1.2 + hash01(i * 3 + 4) * 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function roundRectPath(x, y, w, h, r){
+  var rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+function drawSlab(x, y, w, h, depth, topColor, sideColor, r){
+  ctx.fillStyle = sideColor;
+  roundRectPath(x + 3, y + 4 + depth * 0.55, w - 6, h - 8, r);
+  ctx.fill();
+  ctx.fillStyle = sideColor;
+  ctx.fillRect(x + 5, y + h - 8, w - 10, depth);
+  ctx.fillStyle = topColor;
+  roundRectPath(x + 3, y + 3, w - 6, h - 10, r);
+  ctx.fill();
+}
+
+function drawBoard(st, t){
+  var M = st.m, tile = M.tile;
+  var reduce = G.settings.reducedMotion;
+  drawBackdrop(t, false);
+  // board frame glow
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  ctx.strokeStyle = '#1D2745';
+  ctx.lineWidth = 2;
+  roundRectPath(M.ox - 10, M.oy - 10, tile * st.cols + 20, tile * st.rows + 20, 16);
+  ctx.stroke();
+  ctx.restore();
+
+  // tiles
+  for (var r = 0; r < st.rows; r++){
+    for (var c = 0; c < st.cols; c++){
+      var ch = st.grid[r][c];
+      var x = M.ox + c * tile, y = M.oy + r * tile;
+      if (ch === '#'){
+        drawSlab(x, y, tile, tile, Math.max(8, tile * 0.26), PAL.hedgeTop || '#2C5A50', '#142A27', 9);
+        // leaf pattern
+        ctx.fillStyle = 'rgba(20,42,39,0.55)';
+        ctx.beginPath(); ctx.arc(x + tile * 0.36, y + tile * 0.4, tile * 0.13, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + tile * 0.64, y + tile * 0.52, tile * 0.11, 0, Math.PI * 2); ctx.fill();
+      } else if (ch === 'w'){
+        drawSlab(x, y, tile, tile, 3, PAL.water || '#15365C', '#0E2744', 7);
+        ctx.strokeStyle = 'rgba(86,180,233,0.35)';
+        ctx.lineWidth = 1.5;
+        for (var k = 0; k < 2; k++){
+          var phase = reduce ? k * 1.7 : (t * 0.0012 + k * 1.7 + r * 0.6 + c * 0.4);
+          var off = Math.sin(phase) * tile * 0.08;
+          ctx.beginPath();
+          ctx.moveTo(x + tile * 0.22 + off, y + tile * (0.38 + k * 0.22));
+          ctx.quadraticCurveTo(x + tile * 0.5 + off, y + tile * (0.32 + k * 0.22), x + tile * 0.78 + off, y + tile * (0.38 + k * 0.22));
+          ctx.stroke();
+        }
+      } else {
+        var even = (r + c) % 2 === 0;
+        drawSlab(x, y, tile, tile, 4, even ? (PAL.soil || '#2A2F45') : '#262B40', PAL.soilEdge || '#1C2136', 7);
+        if (ch === 'S'){
+          ctx.strokeStyle = 'rgba(240,228,66,0.35)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(x + tile / 2, y + tile / 2, tile * 0.26, 0, Math.PI * 2); ctx.stroke();
+        }
+        if (ch === 'E'){
+          drawGate(x, y, tile, st.litCount === st.totalBraziers, t, reduce);
+        }
+      }
+    }
+  }
+
+  // guide highlight
+  if (st.modifier.guideSteps > 0 && st.modifier.guideBrazier >= 0 && st.braziers[st.modifier.guideBrazier]){
+    var gb = st.braziers[st.modifier.guideBrazier];
+    var gx = M.ox + (gb.c + 0.5) * tile, gy = M.oy + (gb.r + 0.5) * tile;
+    var pulse = reduce ? 0.7 : 0.55 + 0.35 * Math.sin(t * 0.008);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(240,228,66,' + pulse.toFixed(3) + ')';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6, 6]);
+    ctx.lineDashOffset = reduce ? 0 : (-t * 0.03) % 12;
+    ctx.beginPath(); ctx.arc(gx, gy, tile * 0.52, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  // dewdrops
+  for (var d = 0; d < st.dew.length; d++){
+    if (st.dew[d].taken) continue;
+    var dw = st.dew[d];
+    drawDew(M.ox + dw.c * tile, M.oy + dw.r * tile, tile, t, reduce);
+  }
+  // braziers
+  for (var b = 0; b < st.braziers.length; b++){
+    var br = st.braziers[b];
+    drawBrazier(M.ox + br.c * tile, M.oy + br.r * tile, tile, br.lit, t, reduce);
+  }
+  // npcs
+  for (var n = 0; n < st.npcs.length; n++){
+    var npc = st.npcs[n];
+    var per = PERSONAS.personas[npc.id];
+    if (per) drawNpc(M.ox + npc.c * tile, M.oy + npc.r * tile, tile, per);
+  }
+
+  // player ember + companion
+  var pp = playerPixel(st, t);
+  drawLumi(pp.x - tile * 0.34, pp.y - tile * 0.36, tile, t, reduce);
+  drawEmber(pp.x, pp.y, tile, t, reduce);
+
+  // fog
+  if (st.modifier.fogSteps > 0){
+    ctx.fillStyle = 'rgba(86,180,233,0.07)';
+    ctx.fillRect(0, 0, W, H);
+    for (var f = 0; f < 5; f++){
+      var fx = hash01(f * 19 + 3) * W + Math.sin(t * 0.0005 + f) * 40;
+      var fy = 200 + hash01(f * 23 + 1) * 360;
+      ctx.fillStyle = 'rgba(180,220,245,0.05)';
+      ctx.beginPath(); ctx.ellipse(fx, fy, 190, 46, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // vignette
+  var vg = ctx.createRadialGradient(W / 2, H / 2, 240, W / 2, H / 2, 620);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+}
+
+function playerPixel(st, t){
+  var M = st.m, tile = M.tile;
+  var tx = M.ox + (st.player.c + 0.5) * tile;
+  var ty = M.oy + (st.player.r + 0.5) * tile - tile * 0.08;
+  if (!st.tween || G.settings.reducedMotion) return { x: tx, y: ty };
+  var dur = Math.max(30, RULES.stepTweenMs || 110);
+  var p = clamp((t - st.tween.t0) / dur, 0, 1);
+  var e = 1 - Math.pow(1 - p, 2);
+  var fx = M.ox + (st.tween.fromC + 0.5) * tile;
+  var fy = M.oy + (st.tween.fromR + 0.5) * tile - tile * 0.08;
+  return { x: lerp(fx, tx, e), y: lerp(fy, ty, e) };
+}
+
+function drawEmber(cx, cy, tile, t, reduce){
+  var pulse = reduce ? 1 : (1 + 0.06 * Math.sin(t * 0.006));
+  var R = tile * 0.9 * pulse;
+  var rg = ctx.createRadialGradient(cx, cy, 1, cx, cy, R);
+  rg.addColorStop(0, 'rgba(255,247,194,0.98)');
+  rg.addColorStop(0.22, 'rgba(240,228,66,0.85)');
+  rg.addColorStop(0.5, 'rgba(230,159,0,0.34)');
+  rg.addColorStop(1, 'rgba(230,159,0,0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#F0E442';
+  ctx.beginPath(); ctx.arc(cx, cy, tile * 0.16, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#FFF7C2';
+  ctx.beginPath(); ctx.arc(cx, cy, tile * 0.075, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawLumi(cx, cy, tile, t, reduce){
+  var bob = reduce ? 0 : Math.sin(t * 0.004) * tile * 0.05;
+  var y = cy + bob;
+  ctx.save();
+  ctx.translate(cx, y);
+  ctx.fillStyle = 'rgba(240,228,66,0.22)';
+  ctx.beginPath(); ctx.arc(0, 0, tile * 0.34, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(240,228,66,0.9)';
+  // wings
+  ctx.beginPath(); ctx.ellipse(-tile * 0.13, -tile * 0.02, tile * 0.13, tile * 0.07, -0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(tile * 0.13, -tile * 0.02, tile * 0.13, tile * 0.07, 0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#FFF7C2';
+  ctx.beginPath(); ctx.ellipse(0, 0, tile * 0.035, tile * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawDew(x, y, tile, t, reduce){
+  var cx = x + tile / 2;
+  var cy = y + tile * 0.52 + (reduce ? 0 : Math.sin(t * 0.004) * 2);
+  ctx.fillStyle = 'rgba(86,180,233,0.25)';
+  ctx.beginPath(); ctx.arc(cx, cy, tile * 0.24, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = PAL.moon || '#56B4E9';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - tile * 0.18);
+  ctx.quadraticCurveTo(cx + tile * 0.14, cy + tile * 0.02, cx, cy + tile * 0.12);
+  ctx.quadraticCurveTo(cx - tile * 0.14, cy + tile * 0.02, cx, cy - tile * 0.18);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath(); ctx.arc(cx - tile * 0.04, cy - tile * 0.02, tile * 0.03, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawBrazier(x, y, tile, lit, t, reduce){
+  var cx = x + tile / 2, cy = y + tile * 0.58;
+  // pedestal
+  ctx.fillStyle = '#39405E';
+  roundRectPath(cx - tile * 0.17, cy - 2, tile * 0.34, tile * 0.2, 4); ctx.fill();
+  ctx.fillStyle = '#4E577C';
+  roundRectPath(cx - tile * 0.22, cy - 9, tile * 0.44, tile * 0.13, 4); ctx.fill();
+  // bowl
+  ctx.fillStyle = lit ? '#5A3B1E' : '#2C3350';
+  ctx.beginPath(); ctx.ellipse(cx, cy - 9, tile * 0.19, tile * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+  if (lit){
+    var flick = reduce ? 1 : (0.92 + 0.08 * Math.sin(t * 0.008 + x * 0.05));
+    var R = tile * 1.5 * flick;
+    var rg = ctx.createRadialGradient(cx, cy - 14, 2, cx, cy - 14, R);
+    rg.addColorStop(0, 'rgba(240,228,66,0.55)');
+    rg.addColorStop(0.35, 'rgba(230,159,0,0.26)');
+    rg.addColorStop(1, 'rgba(230,159,0,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy - 14, R, 0, Math.PI * 2); ctx.fill();
+    var h = tile * 0.42 * flick;
+    ctx.fillStyle = PAL.ember || '#E69F00';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 10 - h);
+    ctx.quadraticCurveTo(cx + tile * 0.14, cy - 10 - h * 0.35, cx, cy - 8);
+    ctx.quadraticCurveTo(cx - tile * 0.14, cy - 10 - h * 0.35, cx, cy - 10 - h);
+    ctx.fill();
+    ctx.fillStyle = PAL.emberCore || '#F0E442';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 10 - h * 0.62);
+    ctx.quadraticCurveTo(cx + tile * 0.07, cy - 10 - h * 0.2, cx, cy - 8);
+    ctx.quadraticCurveTo(cx - tile * 0.07, cy - 10 - h * 0.2, cx, cy - 10 - h * 0.62);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = 'rgba(230,159,0,0.4)';
+    ctx.beginPath(); ctx.arc(cx, cy - 10, tile * 0.035, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawNpc(x, y, tile, persona){
+  var cx = x + tile / 2, cy = y + tile * 0.54;
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(cx, cy + tile * 0.2, tile * 0.22, tile * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = persona.color || '#56B4E9';
+  roundRectPath(cx - tile * 0.17, cy - tile * 0.1, tile * 0.34, tile * 0.32, tile * 0.12); ctx.fill();
+  ctx.fillStyle = '#F3F1E7';
+  ctx.beginPath(); ctx.arc(cx, cy - tile * 0.18, tile * 0.105, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#DCD9CC';
+  ctx.font = '600 ' + Math.max(9, Math.round(tile * 0.17)) + 'px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(persona.name, cx, y + tile - 3);
+  ctx.textAlign = 'left';
+}
+
+function drawGate(x, y, tile, open, t, reduce){
+  var cx = x + tile / 2, cy = y + tile / 2;
+  ctx.save();
+  if (open){
+    var pulse = reduce ? 1 : (0.85 + 0.15 * Math.sin(t * 0.005));
+    var rg = ctx.createRadialGradient(cx, cy, 2, cx, cy, tile * 1.25 * pulse);
+    rg.addColorStop(0, 'rgba(86,180,233,0.6)');
+    rg.addColorStop(1, 'rgba(86,180,233,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, tile * 1.25 * pulse, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(86,180,233,0.22)';
+    roundRectPath(x + tile * 0.2, y + tile * 0.18, tile * 0.6, tile * 0.62, tile * 0.24); ctx.fill();
+    ctx.strokeStyle = PAL.gate || '#56B4E9'; ctx.lineWidth = 3;
+    roundRectPath(x + tile * 0.2, y + tile * 0.18, tile * 0.6, tile * 0.62, tile * 0.24); ctx.stroke();
+  } else {
+    ctx.strokeStyle = PAL.gateLocked || '#7A7F99'; ctx.lineWidth = 3;
+    roundRectPath(x + tile * 0.2, y + tile * 0.18, tile * 0.6, tile * 0.62, tile * 0.24); ctx.stroke();
+    ctx.lineWidth = 2.5;
+    for (var k = -1; k <= 1; k++){
+      ctx.beginPath();
+      ctx.moveTo(cx + k * tile * 0.14, y + tile * 0.24);
+      ctx.lineTo(cx + k * tile * 0.14, y + tile * 0.74);
+      ctx.stroke();
+    }
+    ctx.fillStyle = PAL.gateLocked || '#7A7F99';
+    ctx.beginPath(); ctx.arc(cx, y + tile * 0.52, tile * 0.055, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* --------------------------- render loop --------------------------- */
+var lastHudKey = '';
+function render(t){
+  if (!G.st || G.screen === 'title' || G.screen === 'help'){
+    drawBackdrop(t, true);
+    return;
+  }
+  drawBoard(G.st, t);
+  // say / toast expiry
+  if (G.st.say && !G.st.say.dialog && nowMs() > G.st.say.until){ clearSay(); }
+  if (G.st.toast && nowMs() > G.st.toast.until){ G.st.toast = null; toastEl.className = ''; }
+}
+function loop(t){
+  render(t);
+  var st = G.st;
+  if (st){
+    var key = (st.litCount + '|' + st.totalBraziers + '|' + Math.round(st.warmth) + '|' + st.stage.index + '|' + st.dialog.active);
+    if (key !== lastHudKey){ lastHudKey = key; syncHud(); }
+  } else if (lastHudKey !== 'none'){ lastHudKey = 'none'; syncHud(); }
+  requestAnimationFrame(loop);
+}
+
+/* --------------------------- input --------------------------------- */
+var KEY_DIR = {
+  ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1],
+  w: [-1, 0], s: [1, 0], a: [0, -1], d: [0, 1],
+  W: [-1, 0], S: [1, 0], A: [0, -1], D: [0, 1]
+};
+
+function toggleMute(){
+  G.settings.muted = !G.settings.muted;
+  AudioSys.muted = G.settings.muted;
+  persistSettings();
+  if (!G.settings.muted) AudioSys.blip();
+  refreshInlineSettings();
+}
+function toggleMotion(){
+  G.settings.reducedMotion = !G.settings.reducedMotion;
+  persistSettings();
+  AudioSys.blip();
+  refreshInlineSettings();
+}
+function refreshInlineSettings(){
+  if (G.screen === 'title') showTitle();
+  else if (G.screen === 'pause') pauseGame();
+}
+
+window.addEventListener('keydown', function(e){
+  var k = e.key;
+  if (k === ' ' || k === 'Spacebar' || k.indexOf('Arrow') === 0) e.preventDefault();
+  AudioSys.unlock();
+  if (k === 'm' || k === 'M'){ toggleMute(); return; }
+  if (k === 'r' || k === 'R'){ toggleMotion(); return; }
+
+  var isConfirm = (k === 'Enter' || k === ' ' || k === 'Spacebar');
+  switch (G.screen){
+    case 'title':
+      if (isConfirm){ startNight(G.save.nextNight - 1); }
+      else if (k === 'h' || k === 'H'){ showHelp(); }
+      break;
+    case 'help':
+      if (isConfirm || k === 'Escape'){ showTitle(); }
+      break;
+    case 'intro':
+      if (isConfirm){ beginNight(); }
+      else if (k === 'Escape'){ G.st = null; showTitle(); }
+      break;
+    case 'playing':
+      if (G.st && G.st.dialog.active){
+        if (isConfirm || k === 'Escape' || k === 'e' || k === 'E'){ closeDialog(); }
+        break;
+      }
+      if (k === 'p' || k === 'P' || k === 'Escape'){ pauseGame(); break; }
+      if (k === ' ' || k === 'Spacebar' || k === 'e' || k === 'E' || k === 'Enter'){ interact(); break; }
+      if (KEY_DIR[k]){ var d = KEY_DIR[k]; step(d[0], d[1]); }
+      break;
+    case 'pause':
+      if (isConfirm || k === 'p' || k === 'P'){ resumeGame(); }
+      else if (k === 't' || k === 'T'){ G.st = null; showTitle(); }
+      else if (k === 'n' || k === 'N'){ startNight(G.stageIndex); }
+      break;
+    case 'nightclear':
+      if (isConfirm){ startNight(G.stageIndex + 1); }
+      break;
+    case 'dimmed':
+      if (isConfirm){ startNight(G.stageIndex); }
+      else if (k === 't' || k === 'T'){ G.st = null; showTitle(); }
+      break;
+    case 'ending':
+      if (isConfirm){ G.st = null; showTitle(); }
+      break;
+  }
+});
+
+/* --------------------------- public API ---------------------------- */
+window.Emberloom = {
+  version: (WORLD.meta && WORLD.meta.version) || '',
+  world: WORLD,
+  personas: PERSONAS,
+  ai: EmberAI,
+  rules: RULES,
+  snapshot: function(){
+    var st = G.st;
+    var base = {
+      screen: G.screen,
+      night: G.stageIndex + 1,
+      cleared: G.save.cleared,
+      nextNight: G.save.nextNight,
+      settings: { muted: G.settings.muted, reducedMotion: G.settings.reducedMotion },
+      provider: EmberAI.name(),
+      hasState: !!st
+    };
+    if (!st) return base;
+    base.player = [st.player.r, st.player.c];
+    base.warmth = st.warmth;
+    base.maxWarmth = st.maxWarmth;
+    base.steps = st.steps;
+    base.lit = st.litCount;
+    base.totalBraziers = st.totalBraziers;
+    base.dewTaken = st.dewTaken;
+    base.totalDew = st.totalDew;
+    base.dialog = !!st.dialog.active;
+    base.finished = !!st.finished;
+    base.events = st.eventsFired.slice();
+    base.say = st.say ? st.say.line.text : null;
+    base.toast = st.toast ? st.toast.text : null;
+    base.shiftsApplied = Object.keys(st.appliedShifts).map(Number).sort();
+    base.wallRows = st.grid.map(function(row){ return row.join(''); });
+    return base;
+  },
+  resetProgress: function(){
+    G.save = { nextNight: 1, cleared: 0, best: {} };
+    persistSave();
+    G.st = null;
+    showTitle();
+  },
+  aiProviders: function(){ return EmberAI.list(); }
+};
+
+/* --------------------------- boot ---------------------------------- */
+fit();
+loadPersistent();
+AudioSys.muted = G.settings.muted;
+showTitle();
+syncHud();
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

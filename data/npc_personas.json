@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "documentation": {
+    "lineFormat": "A trigger's lines are strings or objects {\"when\": {...}, \"text\": \"...\"}. The EmberAI rule-mock provider keeps only lines whose conditions hold for the current game context, prefers the most specific ones (most conditions), and rotates through them deterministically with the run seed.",
+    "conditions": {
+      "nightEquals": "stage index (1-based) equals the value",
+      "nightMin": "stage index is at least the value",
+      "lit": "exact number of lit braziers this night",
+      "litMin": "at least this many braziers are lit",
+      "allLit": "true when every brazier of the night is lit",
+      "warmthBelow": "ember warmth is below the value",
+      "warmthAbove": "ember warmth is above the value",
+      "stepsAtLeast": "steps taken this night is at least the value",
+      "stepsSinceBrazierAtLeast": "steps since the last lit brazier is at least the value",
+      "dewTaken": "true when every dewdrop of the night has been collected",
+      "firstTalk": "true only on the first conversation with this NPC this night"
+    },
+    "triggers": ["stage_start", "first_step", "brazier_lit", "gate_locked", "warmth_low", "idle_hint", "night_clear", "dimmed", "ending", "talk"]
+  },
+  "personas": {
+    "lumi": {
+      "name": "Lumi",
+      "title": "Lantern Moth · companion",
+      "role": "companion",
+      "color": "#F0E442",
+      "bio": "A lantern moth who carries a little of the old garden light. Follows the player from night to night and speaks when something matters.",
+      "lines": {
+        "stage_start": [
+          {"when": {"nightEquals": 1}, "text": "The garden is asleep, but you're awake. Stay close to me, little ember."},
+          {"when": {"nightEquals": 2}, "text": "Listen — the reeds remember the bridges. Wake a brazier and they'll remember again."},
+          {"when": {"nightEquals": 3}, "text": "The Reed Listener is near. They hear the braziers before we ever see them."},
+          {"when": {"nightEquals": 4}, "text": "The Bell Ranger's hedges move when the braziers wake. One opens, and one closes. Mind the step."},
+          {"when": {"nightEquals": 5}, "text": "This is the heart of the loom. Four wings, one gardener. Ready?"},
+          "Another night, another small light. Let's go."
+        ],
+        "first_step": [
+          "One step at a time. The ember likes company.",
+          "See how the warmth dips a little with every step? Braziers are how we fill it back up."
+        ],
+        "brazier_lit": [
+          {"when": {"allLit": true}, "text": "Every brazier of this night is awake! Find the gate — it will open for you now."},
+          {"when": {"nightEquals": 1}, "text": "The first brazier takes! Feel how the dark pulls back from the path?"},
+          {"when": {"nightEquals": 2}, "text": "There! The reeds are listening. Watch the pond."},
+          {"when": {"nightEquals": 4}, "text": "That's the one — did you see the hedge move?"},
+          {"when": {"nightEquals": 5}, "text": "The loom hums. Another wing is opening."},
+          "It's awake! The garden shifts to make a way."
+        ],
+        "gate_locked": [
+          {"when": {"lit": 0}, "text": "The gate opens only when every brazier of the night is lit. None yet — let's find the first one."},
+          {"when": {"litMin": 1}, "text": "Not yet — the gate is sealed while any brazier still sleeps. Count the braziers you've lit."},
+          "The gate is sealed while the braziers sleep."
+        ],
+        "warmth_low": [
+          {"when": {"warmthBelow": 26}, "text": "Careful — the ember is dimming fast. Light a brazier soon, or look for a dewdrop."},
+          "The ember is getting low. A brazier or a dewdrop will feed it."
+        ],
+        "idle_hint": [
+          {"when": {"nightEquals": 1}, "text": "Stand beside a brazier and press Space. Then head for the gate at the bottom right."},
+          {"when": {"nightEquals": 2}, "text": "The first brazier is just below you on the left. Light it, then cross the reeds."},
+          {"when": {"nightEquals": 3}, "text": "Each brazier opens the next door of hedge. The Reed Listener in the middle bed can point you on."},
+          {"when": {"nightEquals": 4}, "text": "Light all three braziers: the lower-left room, the middle lawn, and the top room. The orchard gate is top right."},
+          {"when": {"nightEquals": 5}, "text": "Every brazier opens the next wing: west, north, east, then south to the gate."},
+          "Try pressing Space beside a brazier, and keep an eye on the warmth bar."
+        ],
+        "night_clear": [
+          {"when": {"nightEquals": 1}, "text": "One night down. The gate remembered how to open."},
+          {"when": {"nightEquals": 2}, "text": "The reeds did the rest. On to the middle beds?"},
+          {"when": {"nightEquals": 3}, "text": "The Reed Listener bowed to you. That means something."},
+          {"when": {"nightEquals": 4}, "text": "Did you hear the bell? It's been a long time since it rang."},
+          {"when": {"nightEquals": 5}, "text": "You woke every brazier. Go on — the Glass Gardener is waiting."},
+          "The night is lit. Rest a moment, then onward."
+        ],
+        "dimmed": [
+          "The ember dimmed — no shame in that. The garden will wait while you try the night again.",
+          "Too dark, too quick. Shake it off. We'll light it again."
+        ],
+        "ending": [
+          "You did it. The garden remembers morning because of you.",
+          "Five nights, one ember — and every brazier awake. I'll carry this light a little further."
+        ]
+      }
+    },
+    "moss_keeper": {
+      "name": "Old Moss",
+      "title": "Keeper of the Terrace Beds",
+      "role": "npc",
+      "color": "#56B4E9",
+      "bio": "Old Moss has swept the terrace since before the Long Dark. Speaks in slow sentences and knows which hedges open for a lit ember.",
+      "lines": {
+        "talk": [
+          {"when": {"firstTalk": true}, "text": "Hm. A live ember, at this hour. The garden hasn't seen one since the Long Dark took the braziers."},
+          {"when": {"allLit": true}, "text": "All awake, is it? I can feel the stone warming from here. The gate will take you in."},
+          "The braziers were never just lamps. Wake one and the garden itself reconsiders its paths.",
+          "Mind the water. The reeds only bridge it for a lit ember.",
+          "If the ember dims, look for dewdrops. They hold a little morning in them."
+        ]
+      }
+    },
+    "reed_listener": {
+      "name": "The Reed Listener",
+      "title": "Warden of the Middle Beds",
+      "role": "npc",
+      "color": "#009E73",
+      "bio": "A quiet figure who tends the pond in the dark. Hears the braziers before they wake.",
+      "lines": {
+        "talk": [
+          {"when": {"firstTalk": true}, "text": "Shh. The reeds are telling me where you are. You're loud, for an ember."},
+          {"when": {"litMin": 2, "allLit": false}, "text": "Two braziers awake already? The high gate is listening. The last one sits in the top corner room."},
+          {"when": {"allLit": true}, "text": "There — all awake. The gate at the top right will open for you now."},
+          "Every lit brazier opens the next door of hedge. Follow the light, not the noise.",
+          "The dewdrop by the eastern hedge is worth two steps off the path, if your ember runs low.",
+          "The brazier by the door is the next one. I heard it stir just now."
+        ]
+      }
+    },
+    "bell_ranger": {
+      "name": "The Bell Ranger",
+      "title": "Keeper of the Orchard Wall",
+      "role": "npc",
+      "color": "#CC79A7",
+      "bio": "Rings the bell when a night is finished. Has not rung it in a hundred seasons.",
+      "lines": {
+        "talk": [
+          {"when": {"firstTalk": true}, "text": "I ring the bell when a night is finished. I haven't rung it in a hundred seasons."},
+          {"when": {"litMin": 2, "allLit": false}, "text": "Heard the hedge knit shut behind the second brazier, did you? I did. It does that every time."},
+          {"when": {"allLit": true}, "text": "All three braziers! Go on through the orchard gate — I'll ring it true."},
+          "The eastern corridor is open now, but the second brazier knits that hedge shut. Plan for the long way home.",
+          "The orchard gate only opens after the third brazier. It waits in the top room.",
+          "Don't rush the dewdrops. A detour of two steps is cheaper than a dim ember."
+        ]
+      }
+    },
+    "glass_gardener": {
+      "name": "The Glass Gardener",
+      "title": "Keeper of the Heart of the Loom",
+      "role": "npc",
+      "color": "#E69F00",
+      "bio": "The sleeping gardener at the heart of the loom. Has been waiting for a lit ember.",
+      "lines": {
+        "talk": [
+          {"when": {"firstTalk": true}, "text": "…you came. I heard four braziers wake, one wing after another. I thought I was dreaming of morning."},
+          {"when": {"allLit": true}, "text": "The gate beside me is open. Wake me — all the way — and the garden will remember morning."},
+          "Each wing hides a brazier. Light one and the next wing's door remembers how to open.",
+          "The dewdrops in the wings are mine. Take them; I'll make more when the garden wakes.",
+          "The last gate is in the south wing. I'll be waiting there."
+        ]
+      }
+    }
+  }
+}

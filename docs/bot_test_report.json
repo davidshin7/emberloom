@@ -1,0 +1,262 @@
+{
+  "tool": "tools/run_bot_test.py",
+  "browser": "Chromium headless (Playwright), viewport 1280x800",
+  "url": "file:// game/index.html (opened from disk, no server, no network)",
+  "run_at_utc": "2026-12-30T02:26:32+00:00",
+  "python": "3.12.16",
+  "nights": [
+    {
+      "id": "night-1",
+      "title": "Night 1 — First Spark",
+      "solved": true,
+      "start_player": [
+        1,
+        1
+      ],
+      "end_player": [
+        5,
+        7
+      ],
+      "moves": 10,
+      "light_actions": 1,
+      "steps": 10,
+      "solver_min_steps": 10,
+      "warmth_at_clear": 92,
+      "solver_expected_end_warmth": 92,
+      "warmth_at_least_solver": true,
+      "braziers": "1/1",
+      "dew_taken": "1/1",
+      "shifts_applied": [
+        1
+      ],
+      "ambient_events": [
+        "fog"
+      ],
+      "clear_message": "Dewdrop — the ember steadies (+25 warmth)",
+      "screen_after": "nightclear"
+    },
+    {
+      "id": "night-2",
+      "title": "Night 2 — Bridge of Reeds",
+      "solved": true,
+      "start_player": [
+        1,
+        1
+      ],
+      "end_player": [
+        3,
+        11
+      ],
+      "moves": 12,
+      "light_actions": 2,
+      "steps": 12,
+      "solver_min_steps": 12,
+      "warmth_at_clear": 88,
+      "solver_expected_end_warmth": 88,
+      "warmth_at_least_solver": true,
+      "braziers": "2/2",
+      "dew_taken": "1/1",
+      "shifts_applied": [
+        1,
+        2
+      ],
+      "ambient_events": [
+        "fog"
+      ],
+      "clear_message": "Low Fog — Cool fog rolls over the beds. The ember holds.",
+      "screen_after": "nightclear"
+    },
+    {
+      "id": "night-3",
+      "title": "Night 3 — The Reed Listener",
+      "solved": true,
+      "start_player": [
+        7,
+        1
+      ],
+      "end_player": [
+        1,
+        9
+      ],
+      "moves": 14,
+      "light_actions": 3,
+      "steps": 14,
+      "solver_min_steps": 14,
+      "warmth_at_clear": 97,
+      "solver_expected_end_warmth": 97,
+      "warmth_at_least_solver": true,
+      "braziers": "3/3",
+      "dew_taken": "1/2",
+      "shifts_applied": [
+        1,
+        2
+      ],
+      "ambient_events": [
+        "fog",
+        "tailwind"
+      ],
+      "clear_message": "Dewdrop — the ember steadies (+25 warmth)",
+      "screen_after": "nightclear"
+    },
+    {
+      "id": "night-4",
+      "title": "Night 4 — The Bell Ranger's Gate",
+      "solved": true,
+      "start_player": [
+        7,
+        1
+      ],
+      "end_player": [
+        1,
+        11
+      ],
+      "moves": 16,
+      "light_actions": 3,
+      "steps": 16,
+      "solver_min_steps": 16,
+      "warmth_at_clear": 82,
+      "solver_expected_end_warmth": 72,
+      "warmth_at_least_solver": true,
+      "braziers": "3/3",
+      "dew_taken": "0/3",
+      "shifts_applied": [
+        1,
+        2,
+        3
+      ],
+      "ambient_events": [
+        "tailwind",
+        "fog"
+      ],
+      "clear_message": "The orchard wall gate opens onto the tall east room.",
+      "screen_after": "nightclear"
+    },
+    {
+      "id": "night-5",
+      "title": "Night 5 — The Glass Gardener",
+      "solved": true,
+      "start_player": [
+        5,
+        4
+      ],
+      "end_player": [
+        9,
+        5
+      ],
+      "moves": 25,
+      "light_actions": 4,
+      "steps": 25,
+      "solver_min_steps": 25,
+      "warmth_at_clear": 68,
+      "solver_expected_end_warmth": 68,
+      "warmth_at_least_solver": true,
+      "braziers": "4/4",
+      "dew_taken": "0/3",
+      "shifts_applied": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ambient_events": [
+        "fog",
+        "tailwind"
+      ],
+      "clear_message": "The south wing opens — the Glass Gardener is waiting by the last gate.",
+      "screen_after": "ending"
+    }
+  ],
+  "rule_checks": {
+    "settings_toggles": {
+      "pass": true,
+      "mute_on_off": [
+        false,
+        true,
+        false
+      ],
+      "reduced_motion_on_off": [
+        false,
+        true,
+        false
+      ]
+    },
+    "locked_gate": {
+      "pass": true,
+      "player_after_attempt": [
+        5,
+        6
+      ],
+      "message_on_walk_in": "The gate opens only when every brazier of the night is lit. None yet — let's find the first one.",
+      "message_on_action_key": "The gate opens only when every brazier of the night is lit. None yet — let's find the first one."
+    },
+    "dim_and_retry": {
+      "pass": true,
+      "extra_moves_until_dimmed": 54,
+      "warmth_at_dim": 0,
+      "night_restarted": 1,
+      "warmth_after_retry": 100,
+      "steps_after_retry": 0
+    },
+    "ai_provider_interface": {
+      "pass": true,
+      "before": [
+        "rule-mock"
+      ],
+      "after": [
+        "rule-mock",
+        "stub-test"
+      ],
+      "ruleLine": "The garden is asleep, but you're awake. Stay close to me, little ember.",
+      "stubLine": "STUB-PROVIDER:stage_start",
+      "stubHint": "STUB-HINT",
+      "active": "rule-mock"
+    }
+  },
+  "screenshots": [
+    "docs/screenshots/01_title.png",
+    "docs/screenshots/02_night1_locked_gate.png",
+    "docs/screenshots/03_night1_clear.png",
+    "docs/screenshots/05_night4_clear.png",
+    "docs/screenshots/04_ending.png",
+    "docs/screenshots/06_title_after_ending.png"
+  ],
+  "result": "PASS",
+  "save_record": {
+    "nextNight": 5,
+    "cleared": 5,
+    "best": {
+      "night-1": {
+        "steps": 10,
+        "warmth": 92,
+        "seconds": 0.3
+      },
+      "night-2": {
+        "steps": 12,
+        "warmth": 88,
+        "seconds": 0.4
+      },
+      "night-3": {
+        "steps": 14,
+        "warmth": 97,
+        "seconds": 0.4
+      },
+      "night-4": {
+        "steps": 16,
+        "warmth": 82,
+        "seconds": 0.5
+      },
+      "night-5": {
+        "steps": 25,
+        "warmth": 68,
+        "seconds": 0.7
+      }
+    }
+  },
+  "ending": {
+    "reached": true,
+    "title_screen_after_ending": "title",
+    "credits_visible": true
+  },
+  "total_key_presses_full_run": 101,
+  "console_errors": []
+}
